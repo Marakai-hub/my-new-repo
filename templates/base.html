@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ clinic_settings.clinic_name }}{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    {% block extra_css %}{% endblock %}
+    <!-- Modal CSS -->
+    <style>
+    .modal-lg { max-width: 700%; }
+    </style>
+    <style>
+        :root {
+            --alafia-primary: #1B5E96;
+            --alafia-primary-dark: #154a7a;
+            --alafia-primary-light: #e6f1fa;
+            --alafia-success: #2E8B57;
+            --alafia-success-dark: #236b43;
+            --alafia-success-light: #e8f5f0;
+            --alafia-accent: #00A86B;
+            --alafia-accent-dark: #008554;
+            --alafia-accent-light: #e6f9f3;
+            --alafia-warning: #FF8C00;
+            --alafia-warning-dark: #e67e00;
+            --alafia-warning-light: #fff4e6;
+            --alafia-danger: #dc2626;
+            --alafia-danger-dark: #b91c1c;
+            --alafia-danger-light: #fecaca;
+            --alafia-info: #0891b2;
+            --alafia-info-dark: #0e7490;
+            --alafia-info-light: #cffafe;
+            --alafia-secondary: #64748b;
+            --alafia-secondary-dark: #475569;
+            --alafia-secondary-light: #f1f5f9;
+            --alafia-dark: #1e293b;
+            --alafia-light: #f8fafc;
+            --alafia-border: #e2e8f0;
+            --alafia-shadow: 0 2px 4px 0 rgb(27 94 150 / 0.1), 0 1px 2px -1px rgb(27 94 150 / 0.1);
+            --alafia-shadow-lg: 0 10px 25px -3px rgb(27 94 150 / 0.15), 0 4px 6px -4px rgb(27 94 150 / 0.1);
+            --alafia-gradient: linear-gradient(135deg, var(--alafia-primary) 0%, var(--alafia-success) 100%);
+            --alafia-gradient-light: linear-gradient(135deg, var(--alafia-primary-light) 0%, var(--alafia-success-light) 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--alafia-light);
+            color: var(--alafia-dark);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border-right: 1px solid var(--alafia-border);
+            z-index: 1000;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .alafia-brand {
+            padding: 1.5rem 1.25rem;
+            border-bottom: 1px solid var(--alafia-border);
+            background: var(--alafia-gradient);
+            color: white;
+        }
+
+        .alafia-brand h4 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+
+        .alafia-brand .user-info {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+        }
+
+        .sidebar .nav-link {
+            color: var(--alafia-secondary);
+            padding: 0.75rem 1.25rem;
+            margin: 0.125rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .nav-link:hover {
+            color: var(--alafia-primary);
+            background: var(--alafia-gradient-light);
+            transform: translateX(2px);
+        }
+
+        .sidebar .nav-link.active {
+            color: white;
+            background: var(--alafia-gradient);
+            font-weight: 600;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .main-content {
+            background-color: var(--alafia-light);
+            min-height: 100vh;
+        }
+
+        .alafia-header {
+            background: white;
+            border-bottom: 1px solid var(--alafia-border);
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .alafia-header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--alafia-dark);
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+
+        .card {
+            border: 1px solid var(--alafia-border);
+            border-radius: 12px;
+            box-shadow: var(--alafia-shadow);
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .card:hover {
+            box-shadow: var(--alafia-shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            background: var(--alafia-gradient-light);
+            border-bottom: 1px solid var(--alafia-border);
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+            color: var(--alafia-dark);
+            font-size: 0.875rem;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .metric-card {
+            border-left: 4px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .metric-card.primary { border-left-color: var(--alafia-primary); }
+        .metric-card.success { border-left-color: var(--alafia-success); }
+        .metric-card.warning { border-left-color: var(--alafia-warning); }
+        .metric-card.danger { border-left-color: var(--alafia-danger); }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--alafia-dark);
+            line-height: 1;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--alafia-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .metric-icon.primary { background: var(--alafia-primary-light); color: var(--alafia-primary); }
+        .metric-icon.success { background: var(--alafia-success-light); color: var(--alafia-success); }
+        .metric-icon.warning { background: var(--alafia-warning-light); color: var(--alafia-warning); }
+        .metric-icon.danger { background: var(--alafia-danger-light); color: var(--alafia-danger); }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.6rem 1.2rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--alafia-gradient);
+            border: none;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--alafia-primary-dark) 0%, var(--alafia-success-dark) 100%);
+            transform: translateY(-1px);
+            box-shadow: var(--alafia-shadow-lg);
+        }
+
+        .btn-outline-primary {
+            color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+            background: transparent;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--alafia-gradient);
+            border-color: transparent;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .table {
+            font-size: 0.875rem;
+        }
+
+        .table th {
+            font-weight: 600;
+            color: var(--alafia-dark);
+            border-bottom: 2px solid var(--alafia-border);
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--alafia-border);
+        }
+
+        .badge {
+            font-weight: 500;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .alert {
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 0.875rem;
+        }
+
+        .sidebar hr {
+            border-color: var(--alafia-border);
+            margin: 1rem 0.75rem;
+        }
+
+        .alafia-action-btn {
+            padding: 1.5rem;
+            border: 2px solid var(--alafia-border);
+            border-radius: 12px;
+            background: white;
+            text-decoration: none;
+            color: var(--alafia-secondary);
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .alafia-action-btn:hover {
+            color: white;
+            border-color: transparent;
+            background: var(--alafia-gradient);
+            transform: translateY(-3px);
+            box-shadow: var(--alafia-shadow-lg);
+        }
+
+        .alafia-action-btn i {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .alafia-action-btn span {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+    </style>
+    <!-- Bootstrap JS (for modals) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    function openModal(url) {
+        fetch(url)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('mainModalBody').innerHTML = html;
+                var modal = new bootstrap.Modal(document.getElementById('mainModal'));
+                modal.show();
+            });
+    }
+    </script>
+</head>
+<body>
+        <!-- Main Modal -->
+        <div class="modal fade" id="mainModal" tabindex="-1" aria-labelledby="mainModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="mainModalLabel">Record</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="mainModalBody">
+                        <!-- AJAX form content will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="alafia-brand text-center">
+                        {% if clinic_settings.logo %}
+                            <img src="{{ clinic_settings.logo.url }}" alt="{{ clinic_settings.clinic_name }}" class="mb-3" style="max-height: 80px; max-width: 100%;"><br>
+                        {% else %}
+                            <i class="bi bi-heart-pulse-fill mb-3" style="font-size: 3rem;"></i>
+                        {% endif %}
+                        {% if user.is_authenticated %}
+                            <small class="text-white-50">{{ user.get_full_name }}</small><br>
+                            <small class="text-white-50">{{ user.get_role_display }}</small>
+                        {% endif %}
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:dashboard' %}">
+                                <i class="bi bi-speedometer2"></i> Dashboard
+                            </a>
+                        </li>
+                        
+                        {% if user.role in 'admin,receptionist,nurse' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:patient_list' %}">
+                                <i class="bi bi-people"></i> Patients
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:patient_register' %}">
+                                <i class="bi bi-person-plus"></i> Register Patient
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'appointments:appointment_list' %}">
+                                <i class="bi bi-calendar-check"></i> Appointments
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'appointments:calendar_view' %}">
+                                <i class="bi bi-calendar3"></i> Calendar Schedule
+                            </a>
+                        </li>
+                        
+                        {% if user.role in 'admin,receptionist' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'appointments:appointment_create' %}">
+                                <i class="bi bi-calendar-plus"></i> Schedule Appointment
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role in 'admin,billing,receptionist,nurse' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'billing:billing_dashboard' %}">
+                                <i class="bi bi-credit-card"></i> Billing
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'billing:invoice_list' %}">
+                                <i class="bi bi-receipt"></i> Invoices
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'billing:payment_list' %}">
+                                <i class="bi bi-cash-stack"></i> Payments
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role in 'admin,doctor,nutritionist' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'reports:reports_dashboard' %}">
+                                <i class="bi bi-graph-up"></i> Reports
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'clinic_settings:settings' %}">
+                                <i class="bi bi-gear"></i> Clinic Settings
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <hr>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:logout' %}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top navbar -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">{% block page_title %}Dashboard{% endblock %}</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        {% block page_actions %}{% endblock %}
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Page content -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

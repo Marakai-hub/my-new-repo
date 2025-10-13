@@ -1,0 +1,400 @@
+{% extends 'base.html' %}
+
+{% block title %}Billing Dashboard - Physio & Nutrition Clinic{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-cash-stack me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Billing Dashboard</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <!-- <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary">
+        <i class="bi bi-receipt"></i> Create Invoice
+    </a> -->
+    <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#newInvoiceModal">
+        <i class="bi bi-person-plus"></i> New Invoice for Patient
+    </button>
+    <a href="{% url 'billing:payment_create' %}" class="btn btn-success">
+        <i class="bi bi-credit-card"></i> Record Payment
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Financial Overview Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Revenue (This Month)
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ monthly_revenue|floatformat:0 }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-cash fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Outstanding Invoices
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ outstanding_amount|floatformat:0 }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-exclamation-triangle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Payments Today
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ daily_payments|floatformat:0 }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-credit-card fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Overdue Invoices
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ overdue_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Full-width Recent & Draft Invoices -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-receipt me-2"></i>Recent & Draft Invoices
+                </h6>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-info btn-sm" data-bs-toggle="modal" data-bs-target="#newInvoiceModal">
+                        <i class="bi bi-person-plus"></i> New for Patient
+                    </button>
+                    <!-- <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus"></i> Create Invoice
+                    </a> -->
+                    <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_invoices %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Patient</th>
+                                    <th>Created</th>
+                                    <th>Due Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for invoice in recent_invoices %}
+                                <tr class="{% if invoice.status == 'draft' %}table-warning{% elif invoice.status == 'overdue' %}table-danger{% endif %}">
+                                    <td>
+                                        <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="text-decoration-none fw-bold">
+                                            {{ invoice.invoice_number }}
+                                        </a>
+                                        {% if invoice.status == 'draft' %}
+                                        <br><small class="text-warning"><i class="bi bi-exclamation-triangle"></i> Ready for services</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ invoice.patient.get_full_name }}</strong>
+                                        <br><small class="text-muted">{{ invoice.patient.patient_id }}</small>
+                                    </td>
+                                    <td>{{ invoice.created_at|date:"M d, Y" }}<br><small class="text-muted">{{ invoice.created_at|time:"H:i" }}</small></td>
+                                    <td>
+                                        {{ invoice.due_date|date:"M d, Y" }}
+                                        {% if invoice.status != 'paid' and invoice.due_date < today %}
+                                        <br><small class="text-danger">{{ invoice.due_date|timesince }} overdue</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>UGX {{ invoice.total_amount|floatformat:0 }}</strong>
+                                        {% if invoice.status == 'draft' and invoice.total_amount == 0 %}
+                                        <br><small class="text-muted">No services added</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'draft' %}warning{% elif invoice.status == 'sent' %}info{% elif invoice.status == 'overdue' %}danger{% else %}secondary{% endif %} fs-6">
+                                            {{ invoice.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-outline-primary" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            {% if invoice.status == 'draft' %}
+                                                <a href="{% url 'billing:invoice_edit' invoice.pk %}" class="btn btn-outline-warning" title="Add Services">
+                                                    <i class="bi bi-plus-circle"></i>
+                                                </a>
+                                            {% endif %}
+                                            {% if invoice.status != 'paid' and invoice.status != 'cancelled' %}
+                                                <button type="button" class="btn btn-outline-success" title="Quick Payment" 
+                                                        onclick="openQuickPayment({{ invoice.pk }}, '{{ invoice.invoice_number }}', {{ invoice.total_amount }})">
+                                                    <i class="bi bi-credit-card"></i>
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-receipt text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-2">No invoices created yet.</p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#newInvoiceModal">
+                                <i class="bi bi-person-plus"></i> Create for Patient
+                            </button>
+                            <!-- <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary">
+                                <i class="bi bi-receipt"></i> Create Invoice
+                            </a> -->
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- Revenue Chart -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Monthly Revenue Trend</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" width="100%" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#newInvoiceModal">
+        <i class="bi bi-person-plus"></i> New Invoice for Patient
+    </button>
+                    <a href="{% url 'billing:payment_create' %}" class="btn btn-success">
+                        <i class="bi bi-credit-card"></i> Record Payment
+                    </a>
+                    <!-- <a href="{% url 'billing:insurance_claim_create' %}" class="btn btn-info">
+                        <i class="bi bi-shield-check"></i> Submit Insurance Claim
+                    </a>
+                    <a href="{% url 'billing:payment_plan_list' %}" class="btn btn-warning">
+                        <i class="bi bi-calendar-range"></i> Manage Payment Plans
+                    </a> -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods Summary -->
+        <!-- <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Payment Methods (This Month)</h6>
+            </div>
+            <div class="card-body">
+                {% if payment_methods_data %}
+                    {% for method in payment_methods_data %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{ method.method }}</span>
+                        <span class="badge bg-primary">UGX {{ method.total|floatformat:0 }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No payments recorded this month.</p>
+                {% endif %}
+            </div>
+        </div> -->
+
+        <!-- Overdue Invoices Alert -->
+        
+
+        <!-- Insurance Claims Status -->
+        
+    </div>
+</div>
+
+<!-- New Invoice for Patient Modal -->
+<div class="modal fade" id="newInvoiceModal" tabindex="-1" aria-labelledby="newInvoiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newInvoiceModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>Create Invoice for Patient
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'billing:invoice_create_for_patient' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="patientSelect" class="form-label">Select Patient</label>
+                        <select class="form-select" id="patientSelect" name="patient_id" required>
+                            <option value="">Choose a patient...</option>
+                            {% for patient in active_patients %}
+                            <option value="{{ patient.pk }}">
+                                {{ patient.get_full_name }} - {{ patient.patient_id }}
+                                {% if patient.phone %} ({{ patient.phone }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            A draft invoice will be created that you can add services to later.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-receipt me-1"></i>Create Draft Invoice
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Revenue Chart - Use JSON filter to avoid template syntax issues
+const revenueLabels = {{ revenue_chart_labels|safe }};
+const revenueData = {{ revenue_chart_data|safe }};
+
+const ctx = document.getElementById('revenueChart').getContext('2d');
+const revenueChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: revenueLabels,
+        datasets: [{
+            label: 'Monthly Revenue',
+            data: revenueData,
+            borderColor: '#4e73df',
+            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return 'UGX ' + value.toLocaleString();
+                    }
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return 'Revenue: UGX ' + context.parsed.y.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Quick payment function
+function openQuickPayment(invoiceId, invoiceNumber, totalAmount) {
+    // Redirect to payment creation with invoice pre-selected
+    window.location.href = `/billing/payments/create/?invoice=${invoiceId}`;
+}
+
+// Patient search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const patientSelect = document.getElementById('patientSelect');
+    if (patientSelect) {
+        // Add search functionality to patient select
+        patientSelect.addEventListener('input', function() {
+            // This could be enhanced with a search API call
+        });
+    }
+});
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+</style>
+{% endblock %}

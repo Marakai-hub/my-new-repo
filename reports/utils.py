@@ -63,8 +63,50 @@ class PDFReportGenerator:
         self.author = author
         self.styles = getSampleStyleSheet()
         self.buffer = io.BytesIO()
+        self.clinic_settings = None
+        self.clinic_name = ""
+        self.clinic_meta = ""
+
+        try:
+            from clinic_settings.models import ClinicSettings
+            self.clinic_settings = ClinicSettings.get_settings()
+            self.clinic_name = (self.clinic_settings.clinic_name or "").strip()
+            clinic_meta_parts = []
+            for value in [
+                getattr(self.clinic_settings, 'box_number', ''),
+                getattr(self.clinic_settings, 'postal_address', ''),
+                getattr(self.clinic_settings, 'address', ''),
+                getattr(self.clinic_settings, 'phone', ''),
+                getattr(self.clinic_settings, 'email', ''),
+                getattr(self.clinic_settings, 'website', ''),
+            ]:
+                cleaned_value = " ".join(str(value).split()).strip()
+                if cleaned_value:
+                    clinic_meta_parts.append(cleaned_value)
+            self.clinic_meta = " | ".join(clinic_meta_parts)
+        except Exception:
+            self.clinic_settings = None
         
         # Custom styles
+        self.clinic_name_style = ParagraphStyle(
+            'ClinicName',
+            parent=self.styles['Heading2'],
+            fontSize=18,
+            spaceAfter=6,
+            textColor=colors.HexColor('#1B5E96'),
+            alignment=1
+        )
+
+        self.clinic_meta_style = ParagraphStyle(
+            'ClinicMeta',
+            parent=self.styles['Normal'],
+            fontSize=9,
+            spaceAfter=10,
+            textColor=colors.HexColor('#64748b'),
+            alignment=1,
+            leading=12
+        )
+
         self.title_style = ParagraphStyle(
             'CustomTitle',
             parent=self.styles['Heading1'],
@@ -106,6 +148,24 @@ class PDFReportGenerator:
     
     def add_header(self, story):
         """Add header to the document"""
+        if self.clinic_name:
+            story.append(Paragraph(self.clinic_name, self.clinic_name_style))
+
+        if self.clinic_meta:
+            story.append(Paragraph(self.clinic_meta, self.clinic_meta_style))
+
+        if self.clinic_name or self.clinic_meta:
+            separator = Table([['']], colWidths=[6.5 * inch], rowHeights=[0.04 * inch])
+            separator.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#1B5E96')),
+                ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                ('TOPPADDING', (0, 0), (-1, -1), 0),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+            ]))
+            story.append(separator)
+            story.append(Spacer(1, 12))
+
         # Title
         story.append(Paragraph(self.title, self.title_style))
         

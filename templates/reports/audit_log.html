@@ -85,7 +85,7 @@
         <h6 class="m-0 font-weight-bold text-primary">
             <i class="bi bi-list-ul"></i> Audit Log Entries
         </h6>
-        <span class="badge bg-info">{{ page_obj.paginator.count }} total entries</span>
+        <span class="fw-semibold text-info">{{ page_obj.paginator.count }} total entries</span>
     </div>
     <div class="card-body">
         {% if page_obj %}
@@ -114,28 +114,28 @@
                                     <br><small class="text-muted">{{ log.user.get_full_name }}</small>
                                 </td>
                                 <td>
-                                    <span class="badge bg-secondary">{{ log.report_type|title }}</span>
+                                    <span class="fw-semibold text-secondary">{{ log.report_type|title }}</span>
                                     <br><small>{{ log.report_name }}</small>
                                 </td>
                                 <td>
                                     {% if log.action == 'viewed' %}
-                                        <span class="badge bg-info">
+                                        <span class="fw-semibold text-info">
                                             <i class="bi bi-eye"></i> {{ log.get_action_display }}
                                         </span>
                                     {% elif log.action == 'exported_pdf' %}
-                                        <span class="badge bg-danger">
+                                        <span class="fw-semibold text-danger">
                                             <i class="bi bi-file-pdf"></i> PDF Export
                                         </span>
                                     {% elif log.action == 'exported_excel' %}
-                                        <span class="badge bg-success">
+                                        <span class="fw-semibold text-success">
                                             <i class="bi bi-file-excel"></i> Excel Export
                                         </span>
                                     {% elif log.action == 'exported_csv' %}
-                                        <span class="badge bg-warning">
+                                        <span class="fw-semibold text-warning">
                                             <i class="bi bi-file-csv"></i> CSV Export
                                         </span>
                                     {% else %}
-                                        <span class="badge bg-primary">{{ log.get_action_display }}</span>
+                                        <span class="fw-semibold text-primary">{{ log.get_action_display }}</span>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -149,18 +149,18 @@
                                 </td>
                                 <td>
                                     {% if log.record_count %}
-                                        <span class="badge bg-light text-dark">{{ log.record_count }}</span>
+                                        <span class="fw-semibold text-light text-dark">{{ log.record_count }}</span>
                                     {% else %}
                                         <span class="text-muted">-</span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if log.success %}
-                                        <span class="badge bg-success">
+                                        <span class="fw-semibold text-success">
                                             <i class="bi bi-check-circle"></i> Success
                                         </span>
                                     {% else %}
-                                        <span class="badge bg-danger">
+                                        <span class="fw-semibold text-danger">
                                             <i class="bi bi-x-circle"></i> Failed
                                         </span>
                                     {% endif %}

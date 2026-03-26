@@ -2356,6 +2356,7 @@
                     <a href="{% url 'patients:patient_details_print' patient.patient_id %}" class="btn btn-outline-info" target="_blank">
                         <i class="bi bi-printer"></i> Print Profile
                     </a>
+                    {% if 'medical_records' in enabled_modules %}
                     <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#recordVitalsModal">
                         <i class="bi bi-heart-pulse"></i> Record Vitals
                     </button>
@@ -2371,9 +2372,12 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#generalAssessmentModal">
                         <i class="bi bi-clipboard2-check"></i> General Assessment
                     </button>
+                    {% endif %}
+                    {% if 'appointments' in enabled_modules %}
                     <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#scheduleAppointmentModal">
                         <i class="bi bi-calendar-plus"></i> Schedule Appointment
                     </button>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -2389,6 +2393,7 @@
                         <i class="bi bi-person-circle"></i>
                         <span>Overview</span>
                     </a>
+                    {% if 'medical_records' in enabled_modules %}
                     <a href="#" class="nav-menu-item" data-section="medical">
                         <i class="bi bi-clipboard2-heart"></i>
                         <span>Medical Info</span>
@@ -2401,14 +2406,19 @@
                         <i class="bi bi-clipboard2-pulse"></i>
                         <span>Assessments</span>
                     </a>
+                    {% endif %}
+                    {% if 'appointments' in enabled_modules %}
                     <a href="#" class="nav-menu-item" data-section="appointments">
                         <i class="bi bi-calendar-check"></i>
                         <span>Appointments</span>
                     </a>
+                    {% endif %}
+                    {% if 'billing' in enabled_modules %}
                     <a href="#" class="nav-menu-item" data-section="billing">
                         <i class="bi bi-receipt"></i>
                         <span>Billing</span>
                     </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -3197,7 +3207,7 @@ function printAssessment() {
         <html>
         <head>
             <title>Clinical Assessment Report</title>
-            <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+            <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
             <style>
                 @media print {
                     body { font-size: 12px; }

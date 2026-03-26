@@ -17,7 +17,7 @@
             <div class="card-header py-3">
                 <h6 class="m-0 font-weight-bold text-primary">
                     Nutrition Consultation Session
-                    <span class="badge bg-success ms-2">{{ appointment.appointment_date|date:"M d, Y" }}</span>
+                    <span class="fw-semibold text-success ms-2">{{ appointment.appointment_date|date:"M d, Y" }}</span>
                 </h6>
             </div>
             <div class="card-body">
@@ -177,19 +177,19 @@
             </div>
             <div class="card-body">
                 <div class="mb-2">
-                    <span class="badge bg-info me-2">< 18.5</span>
+                    <span class="fw-semibold text-info me-2">< 18.5</span>
                     <small>Underweight</small>
                 </div>
                 <div class="mb-2">
-                    <span class="badge bg-success me-2">18.5-24.9</span>
+                    <span class="fw-semibold text-success me-2">18.5-24.9</span>
                     <small>Normal weight</small>
                 </div>
                 <div class="mb-2">
-                    <span class="badge bg-warning me-2">25.0-29.9</span>
+                    <span class="fw-semibold text-warning me-2">25.0-29.9</span>
                     <small>Overweight</small>
                 </div>
                 <div class="mb-2">
-                    <span class="badge bg-danger me-2">≥ 30.0</span>
+                    <span class="fw-semibold text-danger me-2">≥ 30.0</span>
                     <small>Obese</small>
                 </div>
             </div>
@@ -233,13 +233,13 @@
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
-                    <a href="{% url 'patients:record_vitals' appointment.patient.patient_id %}" class="btn btn-outline-success btn-sm">
+                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#vitalSignsModal" onclick="setVitalSignsPatient('{{ appointment.patient.patient_id }}')">
                         <i class="bi bi-heart-pulse"></i> Record Vitals
-                    </a>
-                    <a href="{% url 'appointments:appointment_create' %}?patient={{ appointment.patient.patient_id }}" class="btn btn-outline-primary btn-sm">
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#appointmentCreateModal" onclick="openAppointmentModal('{{ appointment.patient.id }}')">
                         <i class="bi bi-calendar-plus"></i> Schedule Follow-up
-                    </a>
-                    <button class="btn btn-outline-info btn-sm" onclick="printMealPlan()">
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-sm" onclick="printMealPlan()">
                         <i class="bi bi-printer"></i> Print Meal Plan
                     </button>
                 </div>

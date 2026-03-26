@@ -32,10 +32,121 @@
 
         .invoice-container {
             max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
+            margin: 20px auto;
+            padding: 30px 35px;
+            padding-bottom: 90px;
             background: white;
+            position: relative;
         }
+
+        .header {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        .header-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            margin-bottom: -40px;
+            position: relative;
+            z-index: 10;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-circle {
+            width: 90px;
+            height: 90px;
+            border: 3px solid #8B0000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 15;
+            margin-top: 9px;
+        }
+        .logo-circle img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .logo-icon {
+            font-size: 34pt;
+            line-height: 1;
+        }
+        .clinic-name-block h1 {
+            font-size: 15pt;
+            font-weight: bold;
+            color: #0099CC;
+            margin: 0;
+            line-height: 1.2;
+            font-family: Arial, Helvetica, sans-serif;
+            white-space: nowrap;
+        }
+        .clinic-tagline {
+            font-size: 8.5pt;
+            color: #8B0000;
+            font-style: italic;
+            margin-top: 2px;
+            font-family: Arial, sans-serif;
+            white-space: nowrap;
+        }
+        .header-right {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 5px;
+            font-size: 7.5pt;
+            line-height: 1.3;
+            color: #333;
+            font-family: Arial, sans-serif;
+            flex-shrink: 0;
+            align-items: center;
+        }
+        .contact-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 13px;
+            height: 13px;
+            background: #444;
+            border-radius: 50%;
+            color: white;
+            font-size: 6pt;
+            flex-shrink: 0;
+        }
+        .contact-text {
+            text-align: left;
+        }
+        .heartbeat-line {
+            width: 100%;
+            height: 24px;
+            position: relative;
+            z-index: 5;
+        }
+        .heartbeat-line svg {
+            width: 100%;
+            height: 24px;
+            display: block;
+        }
+
+        .doc-title { text-align: center; margin-top: 12px; margin-bottom: 6px; }
+        .doc-title h2 { font-size: 18px; font-weight: bold; color: #000; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .doc-meta { display: flex; justify-content: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+        .doc-badge { background: #1B5E96; color: #fff; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 12px; }
+        .doc-dates { font-size: 11px; color: #555; text-align: center; }
+
+        .invoice-meta { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10px; margin-bottom: 18px; }
+        .invoice-meta-left h2 { font-size: 18px; font-weight: bold; color: #000; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .invoice-meta-left .meta-dates { font-size: 11px; color: #555; margin-top: 6px; }
+        .invoice-meta-right { text-align: right; }
+        .invoice-meta-right .inv-label { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+        .invoice-meta-right .inv-number { display: inline-block; margin-top: 6px; background: var(--alafia-primary); color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 12px; }
 
         /* Header Section */
         .invoice-header {
@@ -106,18 +217,18 @@
 
         .patient-info, .invoice-info {
             flex: 1;
-            padding: 20px;
-            background: var(--alafia-light);
-            border-radius: 8px;
-            margin: 0 10px;
+            padding: 0;
+            background: transparent;
+            border-radius: 0;
+            margin: 0;
         }
 
         .patient-info {
-            margin-left: 0;
+            padding-right: 18px;
         }
 
         .invoice-info {
-            margin-right: 0;
+            padding-left: 18px;
         }
 
         .info-title {
@@ -128,6 +239,9 @@
             border-bottom: 1px solid var(--alafia-border);
             padding-bottom: 5px;
         }
+
+        .info-section { gap: 24px; }
+        .info-divider { width: 1px; background: var(--alafia-border); }
 
         .info-row {
             display: flex;
@@ -291,11 +405,24 @@
         .invoice-footer {
             margin-top: 40px;
             padding-top: 20px;
-            border-top: 2px solid var(--alafia-border);
+            /* border-top: 2px solid var(--alafia-border); */
             text-align: center;
             color: #666;
             font-size: 10px;
         }
+
+        .sig-row { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 10px; gap: 16px; }
+        .sig-block { text-align: center; width: 48%; }
+        .sig-line { border-top: 1px solid #000; margin-top: 30px; padding-top: 4px; font-size: 10px; color: #333; }
+
+        .services-footer { background: linear-gradient(135deg, #0099CC 0%, #0077AA 100%); color: white; padding: 6px 10px; font-size: 6.5pt; line-height: 1.4; text-align: center; border-radius: 3px; position: absolute; bottom: 8mm; left: 8mm; right: 8mm; }
+
+        .report-footer { margin-top: 10px; border-top: 2px solid #0099CC; padding-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 70px; }
+        .footer-text { font-size: 10px; color: #555; line-height: 1.5; }
+        .footer-text strong { color: #0099CC; font-size: 11px; }
+        .qr-block { text-align: center; flex-shrink: 0; background: #fff; border: 1.5px solid #ddd; border-radius: 6px; padding: 6px 6px 4px; }
+        .qr-block img { width: 80px; height: 80px; display: block; image-rendering: pixelated; }
+        .qr-block small { font-size: 7px; color: #666; display: block; margin-top: 3px; letter-spacing: 0.3px; }
 
         .footer-note {
             background: var(--alafia-light);
@@ -305,56 +432,162 @@
             font-style: italic;
         }
 
+        .no-print { }
+
         /* Print Styles */
         @media print {
+            .no-print { display: none !important; }
+
             body {
                 font-size: 11px;
             }
             
             .invoice-container {
-                padding: 0;
+                padding: 15px 20px;
                 margin: 0;
                 max-width: none;
+                padding-bottom: 70px;
             }
             
-            .invoice-header {
+            .header {
                 margin-bottom: 20px;
             }
             
             .info-section {
                 margin-bottom: 20px;
             }
+
+            .info-divider {
+                background: #000;
+            }
             
             .items-section,
             .payments-section {
                 margin-bottom: 20px;
             }
+
+            .services-footer {
+                left: 0;
+                right: 0;
+                bottom: 0;
+                border-radius: 0;
+            }
+
+            .report-footer {
+                margin-bottom: 60px;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- Action buttons (hidden when printing) -->
+    <div class="no-print" style="position:fixed;top:10px;right:10px;z-index:1000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button id="cloudinaryUploadBtn" onclick="publishTo('cloudinary')" style="display:none;padding:8px 14px;background:#28a745;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">{% if cloud_url %}&#128260; Update on Cloudinary{% else %}&#9729; Upload to Cloudinary{% endif %}</button>
+        <button id="firebaseUploadBtn" onclick="publishTo('firebase')" style="padding:8px 14px;background:#FFA000;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">{% if gdrive_url %}&#128260; Update on Firebase{% else %}&#128293; Upload to Firebase{% endif %}</button>
+        <a id="cloudinaryLink" href="{{ cloud_url }}" target="_blank" style="display:none;padding:8px 14px;background:#1B8754;color:#fff;border-radius:4px;font-size:12px;text-decoration:none;">&#9729; Cloudinary PDF</a>
+        <a id="firebaseLink" href="{{ gdrive_url }}" target="_blank" style="padding:8px 14px;background:#E65100;color:#fff;border-radius:4px;font-size:12px;text-decoration:none;display:{% if gdrive_url %}inline-block{% else %}none{% endif %};">&#128293; Firebase PDF</a>
+        <button style="padding:8px 14px;background:#1B5E96;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;" onclick="window.print()">&#128424; Print</button>
+    </div>
+    <div id="publishToast" style="display:none;position:fixed;top:60px;right:10px;z-index:1001;background:#343a40;color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;max-width:400px;"></div>
+    <script>
+    function publishTo(target) {
+        var cBtn = document.getElementById('cloudinaryUploadBtn');
+        var fBtn = document.getElementById('firebaseUploadBtn');
+        var btn = (target === 'firebase') ? fBtn : cBtn;
+        var label = (target === 'firebase') ? 'Firebase' : 'Cloudinary';
+        btn.disabled = true; btn.textContent = 'Uploading to ' + label + '...';
+        fetch('{% url "billing:publish_invoice" invoice.pk %}?target=' + target, {method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/json'}})
+        .then(r => { if (!r.ok) return r.text().then(t => { throw new Error('Server ' + r.status + ': ' + t.substring(0, 200)); }); return r.json(); })
+        .then(data => {
+            var toast = document.getElementById('publishToast');
+            if (data.success) {
+                toast.style.background = '#155724';
+                toast.innerHTML = '&#10003; Uploaded to ' + label + '!';
+                btn.textContent = '\u{1F500} Update on ' + label;
+                if (data.url) { var cl = document.getElementById('cloudinaryLink'); cl.href = data.url; cl.style.display = 'inline-block'; }
+                if (data.gdrive_url) { var fl = document.getElementById('firebaseLink'); fl.href = data.gdrive_url; fl.style.display = 'inline-block'; }
+            } else {
+                toast.style.background = '#721c24';
+                toast.textContent = 'Error: ' + (data.error || 'Unknown error');
+            }
+            toast.style.display='block'; btn.disabled=false;
+            setTimeout(()=>{ toast.style.display='none'; }, 8000);
+        }).catch(e => { var toast = document.getElementById('publishToast'); toast.style.background='#721c24'; toast.textContent='Error: ' + e.message; toast.style.display='block'; btn.textContent='Upload to ' + label; btn.disabled=false; setTimeout(()=>{ toast.style.display='none'; }, 10000); });
+    }
+    </script>
+
     <div class="invoice-container">
         <!-- Header -->
-        <div class="invoice-header">
-            <div class="clinic-info">
-                {% if clinic_settings.logo %}
-                    <img src="{{ clinic_settings.logo.url }}" alt="{{ clinic_settings.clinic_name }}" class="clinic-logo">
-                {% endif %}
-                <div class="clinic-name">{{ clinic_settings.clinic_name }}</div>
-                <div class="clinic-details">
-                    {% if clinic_settings.address %}{{ clinic_settings.address }}<br>{% endif %}
-                    {% if clinic_settings.phone %}Phone: {{ clinic_settings.phone }}<br>{% endif %}
-                    {% if clinic_settings.email %}Email: {{ clinic_settings.email }}<br>{% endif %}
-                    {% if clinic_settings.website %}Website: {{ clinic_settings.website }}{% endif %}
+        <div class="header">
+            <div class="header-top">
+                <div class="header-left">
+                    <div class="logo-circle">
+                        {% if clinic_settings and clinic_settings.logo %}
+                            <img src="{{ clinic_settings.logo.url }}" alt="Clinic Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                        {% else %}
+                            <div class="logo-icon">🔬</div>
+                        {% endif %}
+                    </div>
+                    <div class="clinic-name-block">
+                        <h1>{% if clinic_settings and clinic_settings.clinic_name %}{{ clinic_settings.clinic_name }}{% else %}NDUNAT Diagnostics Wellness Centre{% endif %}</h1>
+                        <div class="clinic-tagline">
+                            {% if clinic_settings and clinic_settings.tagline %}
+                                {{ clinic_settings.tagline }}
+                            {% else %}
+                                "Your Partner in Preventive health &amp; Wellness."
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <span class="contact-icon">@</span>
+                    <div class="contact-text">
+                        {% if clinic_settings and clinic_settings.address %}
+                            {{ clinic_settings.address|linebreaksbr }}
+                        {% else %}
+                            P.O.Box 200210,<br>Kampala - Uganda
+                        {% endif %}
+                    </div>
+                    <span class="contact-icon">☎</span>
+                    <div class="contact-text">
+                        {% if clinic_settings and clinic_settings.phone %}
+                            {{ clinic_settings.phone }}
+                        {% else %}
+                            +256 779 775 184 / +256 785 528 229
+                        {% endif %}
+                    </div>
+                    <span class="contact-icon">✉</span>
+                    <div class="contact-text">
+                        {% if clinic_settings and clinic_settings.email %}
+                            {{ clinic_settings.email }}
+                        {% else %}
+                            Edgarnduho@gmail.com<br>ndunatdiagnostics@gmail.com
+                        {% endif %}
+                    </div>
                 </div>
             </div>
-            <div class="invoice-title">
-                <h1>INVOICE</h1>
-                <div class="invoice-number">{{ invoice.invoice_number }}</div>
-                <div class="invoice-dates">
-                    <strong>Issue Date:</strong> {{ invoice.issue_date|date:"F d, Y" }}<br>
+            <div class="heartbeat-line">
+                <svg viewBox="0 0 680 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="0" y1="12" x2="290" y2="12" stroke="#8B0000" stroke-width="2"/>
+                    <polyline points="290,12 300,12 308,2 316,22 324,6 332,18 340,12 350,12" 
+                              fill="none" stroke="#8B0000" stroke-width="2"/>
+                    <line x1="350" y1="12" x2="668" y2="12" stroke="#8B0000" stroke-width="2"/>
+                    <circle cx="672" cy="12" r="6" fill="#8B0000"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="invoice-meta">
+            <div class="invoice-meta-left">
+                <h2>Invoice</h2>
+                <div class="meta-dates">
+                    <strong>Issue Date:</strong> {{ invoice.issue_date|date:"F d, Y" }} &nbsp; | &nbsp;
                     <strong>Due Date:</strong> {{ invoice.due_date|date:"F d, Y" }}
                 </div>
+            </div>
+            <div class="invoice-meta-right">
+                <div class="inv-label">Invoice No</div>
+                <div class="inv-number">{{ invoice.invoice_number }}</div>
             </div>
         </div>
 
@@ -374,18 +607,24 @@
                 {% if invoice.patient.email %}
                 <div style="margin-bottom: 8px;">Email: {{ invoice.patient.email }}</div>
                 {% endif %}
+                {% if invoice.patient.address_line1 or invoice.patient.address_line2 or invoice.patient.city or invoice.patient.state or invoice.patient.postal_code %}
                 <div style="color: #666;">
-                    {{ invoice.patient.address_line1 }}<br>
+                    {% if invoice.patient.address_line1 %}{{ invoice.patient.address_line1 }}<br>{% endif %}
                     {% if invoice.patient.address_line2 %}{{ invoice.patient.address_line2 }}<br>{% endif %}
-                    {{ invoice.patient.city }}, {{ invoice.patient.state }} {{ invoice.patient.postal_code }}
+                    {% if invoice.patient.city %}{{ invoice.patient.city }}{% endif %}{% if invoice.patient.state %}{% if invoice.patient.city %}, {% endif %}{{ invoice.patient.state }}{% endif %}{% if invoice.patient.postal_code %} {{ invoice.patient.postal_code }}{% endif %}
                 </div>
+                {% endif %}
             </div>
-            
+            <div class="info-divider"></div>
             <div class="invoice-info">
                 <div class="info-title">INVOICE DETAILS</div>
                 <div class="info-row">
                     <span class="info-label">Status:</span>
                     <span class="status-badge status-{{ invoice.status }}">{{ invoice.get_status_display }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Currency:</span>
+                    <span class="info-value">UGX</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Created By:</span>
@@ -420,9 +659,9 @@
                     {% for item in line_items %}
                     <tr>
                         <td>
-                            <div class="item-description">Service: {{ item.service.name }}</div>
+                            <div class="item-description">{{ item.description }}</div>
                             {% if item.service %}
-                                <!-- <div class="item-service">Service: {{ item.service.name }}</div> -->
+                                <div class="item-service">Service: {{ item.service.name }}</div>
                             {% endif %}
                         </td>
                         <td style="text-align: center;">{{ item.quantity }}</td>
@@ -473,7 +712,7 @@
         </div>
 
         <!-- Payment History -->
-        {% if payments %}
+        <!-- {% if payments %}
         <div class="payments-section">
             <div class="section-title">PAYMENT HISTORY</div>
             <table class="payments-table">
@@ -503,33 +742,54 @@
                 </tbody>
             </table>
         </div>
-        {% endif %}
+        {% endif %} -->
 
         <!-- Notes -->
         {% if invoice.notes %}
         <div class="payments-section">
-            <div class="section-title">NOTES</div>
-            <div class="footer-note">
+            <!-- <div class="section-title">NOTES</div> -->
+            <!-- <div class="footer-note">
                 {{ invoice.notes|linebreaks }}
-            </div>
+            </div> -->
         </div>
         {% endif %}
 
         <!-- Footer -->
         <div class="invoice-footer">
-            <div class="footer-note">
-                <strong>Payment Terms:</strong> Payment is due within 30 days of invoice date. 
-                Late payments may be subject to additional charges.
-            </div>
-            <div>
-                Thank you for choosing {{ clinic_settings.clinic_name }}!<br>
-                For questions about this invoice, please contact us at 
-                {% if clinic_settings.phone %}{{ clinic_settings.phone }}{% endif %}
-                {% if clinic_settings.email %} or {{ clinic_settings.email }}{% endif %}
-            </div>
-            <div style="margin-top: 10px; font-size: 9px; color: #999;">
+            
+            <!-- <div style="margin-top: 10px; font-size: 9px; color: #999;">
                 Invoice generated on {{ "now"|date:"F d, Y \a\\t H:i" }}
+            </div> -->
+
+            <div class="sig-row">
+                <div class="sig-block">
+                    <div class="sig-line">Prepared By: {{ invoice.created_by.get_full_name }}</div>
+                </div>
+                <div class="sig-block">
+                    <div class="sig-line">Customer Signature</div>
+                </div>
             </div>
+        </div>
+
+        <div class="report-footer">
+            <div class="footer-text">
+                <strong>{% if clinic_settings and clinic_settings.clinic_name %}{{ clinic_settings.clinic_name }}{% else %}Clinic{% endif %}</strong><br>
+                {% if clinic_settings and clinic_settings.address %}{{ clinic_settings.address }}<br>{% endif %}
+                {% if clinic_settings and clinic_settings.phone %}Tel: {{ clinic_settings.phone }}{% endif %}{% if clinic_settings and clinic_settings.email %} &nbsp;|&nbsp; {{ clinic_settings.email }}{% endif %}<br>
+                Printed: {% now "d M Y, g:i A" %} &nbsp;|&nbsp; Invoice No: {{ invoice.invoice_number }}
+            </div>
+            {% if qr_code %}
+            <div class="qr-block">
+                <img src="data:image/png;base64,{{ qr_code }}" alt="QR">
+                <small>Scan to view invoice</small>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="services-footer">
+            <strong>Our Services:</strong> General Laboratory Diagnostic Services, Wellness and Preventive Health Packages, Specialized Diagnostic
+            Services, Home-Based and Community Outreach Services, Counseling and Health Advisory Services, Corporate and
+            Institutional Health Programs
         </div>
     </div>
 </body>

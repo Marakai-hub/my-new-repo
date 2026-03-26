@@ -91,7 +91,7 @@
                                 </small>
                             </td>
                             <td>
-                                <span class="badge bg-{% if plan.status == 'active' %}success{% elif plan.status == 'completed' %}primary{% elif plan.status == 'defaulted' %}danger{% else %}secondary{% endif %}">
+                                <span class="fw-semibold text-{% if plan.status == 'active' %}success{% elif plan.status == 'completed' %}primary{% elif plan.status == 'defaulted' %}danger{% else %}secondary{% endif %}">
                                     {{ plan.get_status_display }}
                                 </span>
                             </td>

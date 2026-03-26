@@ -74,7 +74,7 @@
                 <p><strong>Total Amount:</strong> UGX {{ invoice.total_amount }}</p>
                 <p><strong>Due Date:</strong> {{ invoice.due_date }}</p>
                 <p><strong>Status:</strong> 
-                    <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'overdue' %}danger{% elif invoice.status == 'sent' %}warning{% else %}secondary{% endif %}">
+                    <span class="fw-semibold text-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'overdue' %}danger{% elif invoice.status == 'sent' %}warning{% else %}secondary{% endif %}">
                         {{ invoice.get_status_display }}
                     </span>
                 </p>

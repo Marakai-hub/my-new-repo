@@ -1,10 +1,22 @@
 from django.contrib import admin
-from .models import Patient, VitalSigns, Triage, Assessment, TriageAssessment
+from .models import Patient, PatientGroup, VitalSigns, Triage, Assessment, TriageAssessment
+
+
+@admin.register(PatientGroup)
+class PatientGroupAdmin(admin.ModelAdmin):
+    list_display = ('name', 'description', 'is_active', 'created_at')
+    list_filter = ('is_active',)
+    search_fields = ('name', 'description')
+    readonly_fields = ('created_at', 'updated_at')
 
 @admin.register(Patient)
 class PatientAdmin(admin.ModelAdmin):
-    list_display = ('patient_id', 'first_name', 'last_name', 'date_of_birth', 'phone', 'registration_date', 'is_active')
-    list_filter = ('gender', 'blood_type', 'registration_date', 'is_active')
+    list_display = ('patient_id', 'first_name', 'last_name', 'date_of_birth', 'age', 'phone', 'registration_date', 'is_active')
+
+    @admin.display(description='Age')
+    def age(self, obj):
+        return obj.get_age()
+    list_filter = ('gender', 'blood_type', 'registration_date', 'is_active', 'patient_group')
     search_fields = ('patient_id', 'first_name', 'last_name', 'phone', 'email')
     readonly_fields = ('registration_date', 'last_updated')
     
@@ -18,11 +30,17 @@ class PatientAdmin(admin.ModelAdmin):
         ('Emergency Contact', {
             'fields': ('emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship')
         }),
+        ('Referring Doctor', {
+            'fields': ('referring_doctor_name', 'referring_doctor_location', 'referring_doctor_contact')
+        }),
         ('Medical Information', {
             'fields': ('blood_type', 'allergies', 'medical_history', 'current_medications')
         }),
         ('Insurance', {
             'fields': ('insurance_provider', 'insurance_policy_number', 'insurance_group_number')
+        }),
+        ('Patient Group', {
+            'fields': ('patient_group',)
         }),
         ('System Information', {
             'fields': ('registered_by', 'registration_date', 'last_updated', 'is_active')

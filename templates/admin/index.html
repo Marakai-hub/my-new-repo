@@ -1,16 +1,16 @@
 {% extends "admin/base.html" %}
 {% load i18n static %}
 
-{% block title %}{{ title }} | {{ site_title|default:_('Alafia Point Wellness Clinic Admin') }}{% endblock %}
+{% block title %}{{ title }} | {{ site_title|default:_('excellencemedcare') }}{% endblock %}
 
 {% block extrahead %}
 {{ block.super }}
-<!-- Bootstrap 5.3.2 CSS -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<!-- Bootstrap Icons -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<!-- Font Awesome -->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<!-- Bootstrap 5 CSS (local) -->
+<link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+<!-- Bootstrap Icons (local) -->
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
+<!-- Font Awesome (local) -->
+<link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
 
 <style>
 /* Exquisite Admin Dashboard Styling - Adjusted for Sidebar Layout */
@@ -597,7 +597,7 @@
         <div class="hero-content">
             <h1 class="hero-title">
                 <i class="fas fa-hospital-alt me-3"></i>
-                Welcome to Alafia Point Wellness Clinic
+                Welcome to Excellence Med Care
             </h1>
             <p class="hero-subtitle">
                 Comprehensive Healthcare Management System - Administrative Dashboard
@@ -767,5 +767,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
 {% endblock %}

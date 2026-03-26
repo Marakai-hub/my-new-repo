@@ -20,9 +20,9 @@ class AppointmentForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Filter providers to only show doctors and nutritionists
+        # Filter providers to only show doctors, nutritionists, and physiotherapists
         self.fields['provider'].queryset = User.objects.filter(
-            role__in=['doctor', 'nutritionist'], is_active=True
+            role__in=['doctor', 'nutritionist', 'physiotherapist'], is_active=True
         )
         self.fields['patient'].queryset = Patient.objects.filter(is_active=True)
         self.fields['service'].queryset = Service.objects.filter(is_active=True)

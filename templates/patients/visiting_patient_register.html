@@ -90,6 +90,50 @@
                         </div>
                     </div>
 
+                    <!-- Identification Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Identification Information (Optional)</h5>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Type</label>
+                                {{ form.id_type }}
+                                {% if form.id_type.errors %}
+                                    <div class="text-danger">{{ form.id_type.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Type of identification document</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Number</label>
+                                {{ form.id_number }}
+                                {% if form.id_number.errors %}
+                                    <div class="text-danger">{{ form.id_number.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Identification document number</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visit Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Visit Information</h5>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Reason for Visit</label>
+                                {{ form.reason_for_visit }}
+                                {% if form.reason_for_visit.errors %}
+                                    <div class="text-danger">{{ form.reason_for_visit.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Select the primary reason for this visit</small>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Medical Information -->
                     <div class="row mb-4">
                         <div class="col-12">
@@ -127,6 +171,17 @@
                                 {% endif %}
                                 <small class="text-muted">Current prescriptions and supplements</small>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Group (for Pricing) -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Patient Group</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.patient_group|as_crispy_field }}
+                            <small class="text-muted">Assign patient to a group for differential pricing (e.g., Corporate, Insurance, VIP). Leave blank for default pricing.</small>
                         </div>
                     </div>
 

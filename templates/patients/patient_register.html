@@ -55,6 +55,30 @@
                         </div>
                     </div>
 
+                    <!-- Identification Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Identification Information</h5>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.id_type|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.id_number|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Visit Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Visit Information</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.reason_for_visit|as_crispy_field }}
+                            <small class="text-muted">Select the primary reason for this visit. This helps us prepare appropriate services and documentation.</small>
+                        </div>
+                    </div>
+
                     <!-- Address Information -->
                     <div class="row mb-4">
                         <div class="col-12">
@@ -85,6 +109,22 @@
                     </div>
 
 
+                    <!-- Referring Doctor -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Referring Doctor</h5>
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.referring_doctor_name|as_crispy_field }}
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.referring_doctor_location|as_crispy_field }}
+                        </div>
+                        <div class="col-md-4">
+                            {{ form.referring_doctor_contact|as_crispy_field }}
+                        </div>
+                    </div>
+
                     <!-- Insurance Information -->
                     <div class="row mb-4">
                         <div class="col-12">
@@ -98,6 +138,17 @@
                         </div>
                         <div class="col-md-6">
                             {{ form.insurance_group_number|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Patient Group (for Pricing) -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Patient Group</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.patient_group|as_crispy_field }}
+                            <small class="text-muted">Assign patient to a group for differential pricing (e.g., Corporate, Insurance, VIP). Leave blank for default pricing.</small>
                         </div>
                     </div>
 
@@ -233,9 +284,9 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Medical History</label>
+                                <label class="form-label">Clinical Notes</label>
                                 <textarea class="form-control" name="medical_history" rows="2"></textarea>
-                                <small class="text-muted">Previous conditions, surgeries, etc.</small>
+                                <small class="text-muted">Clinical notes to appear on the report</small>
                             </div>
                         </div>
                         <div class="col-md-6">

@@ -85,8 +85,8 @@ class ReportAuditLogAdmin(admin.ModelAdmin):
             else:
                 color = 'green'
             return format_html(
-                '<span style="color: {};">{:.2f}s</span>',
-                color, obj.execution_time
+                '<span style="color: {};">{}</span>',
+                color, f'{obj.execution_time:.2f}s'
             )
         return '-'
     execution_time_display.short_description = 'Execution Time'

@@ -11,9 +11,9 @@
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    <a href="{% url 'appointments:appointment_create' %}" class="btn btn-primary">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#appointmentCreateModal">
         <i class="bi bi-calendar-plus"></i> Schedule New Appointment
-    </a>
+    </button>
     <div class="btn-group" role="group">
         <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown">
             <i class="bi bi-download"></i> Export
@@ -278,7 +278,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for appointment in page_obj %}
+                            {% for appointment in appointments %}
                             <tr>
                                 <td>
                                     <strong>{{ appointment.appointment_date|date:"M d, Y" }}</strong><br>
@@ -292,31 +292,31 @@
                                 </td>
                                 <td>
                                     {{ appointment.service.name }}<br>
-                                    <small class="text-muted">UGX {{ appointment.service.price }}</small>
+                                    <small class="text-muted">UGX {{ appointment.service.base_price|floatformat:0 }}</small>
                                 </td>
                                 <td>
                                     {{ appointment.provider.get_full_name }}<br>
-                                    <small class="text-muted">{{ appointment.provider.get_role_display }}</small>
+                                    <small class="text-muted">{% if appointment.provider.role %}{{ appointment.provider.get_role_display }}{% else %}Staff{% endif %}</small>
                                 </td>
                                 <td>
-                                    <span class="badge bg-{% if appointment.status == 'scheduled' %}secondary{% elif appointment.status == 'confirmed' %}primary{% elif appointment.status == 'in_progress' %}warning{% elif appointment.status == 'completed' %}success{% elif appointment.status == 'cancelled' %}danger{% else %}dark{% endif %}">
+                                    <span class="fw-semibold text-{% if appointment.status == 'scheduled' %}secondary{% elif appointment.status == 'confirmed' %}primary{% elif appointment.status == 'in_progress' %}warning{% elif appointment.status == 'completed' %}success{% elif appointment.status == 'cancelled' %}danger{% else %}dark{% endif %}">
                                         {{ appointment.get_status_display }}
                                     </span>
                                 </td>
-                                <td>{{ appointment.service.duration }} min</td>
+                                <td>{{ appointment.duration_minutes }} min</td>
                                 <td class="text-center" style="width: 120px; padding: 0.25rem;">
                                     <a href="{% url 'appointments:appointment_detail' appointment.id %}" class="btn btn-sm btn-link text-muted p-1" title="View">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                     {% if appointment.status == 'confirmed' %}
-                                        <a href="{% url 'appointments:treatment_session' appointment.id %}" class="btn btn-sm btn-link text-success p-1" title="Start">
-                                            <i class="bi bi-play"></i>
-                                        </a>
+                                    <a href="{% url 'appointments:treatment_session_create' appointment.id %}" class="btn btn-sm btn-link text-success p-1" title="Start">
+                                        <i class="bi bi-play"></i>
+                                    </a>
                                     {% endif %}
                                     {% if appointment.status == 'scheduled' or appointment.status == 'confirmed' %}
-                                        <button class="btn btn-sm btn-link text-danger p-1" onclick="cancelAppointment({{ appointment.id }})" title="Cancel">
-                                            <i class="bi bi-x"></i>
-                                        </button>
+                                    <button class="btn btn-sm btn-link text-danger p-1" onclick="cancelAppointment({{ appointment.id }})" title="Cancel">
+                                        <i class="bi bi-x"></i>
+                                    </button>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -325,36 +325,8 @@
                     </table>
                 </div>
                 
-                <!-- Pagination -->
-                {% if page_obj.has_other_pages %}
-                <nav aria-label="Appointments pagination">
-                    <ul class="pagination justify-content-center">
-                        {% if page_obj.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page=1{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">First</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Previous</a>
-                            </li>
-                        {% endif %}
-                        
-                        <li class="page-item active">
-                            <span class="page-link">
-                                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-                            </span>
-                        </li>
-                        
-                        {% if page_obj.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Next</a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Last</a>
-                            </li>
-                        {% endif %}
-                    </ul>
-                </nav>
-                {% endif %}
+                <!-- Pagination with Page Size Selector -->
+                {% include 'includes/pagination_with_size.html' %}
             {% else %}
                 <div class="text-center py-5">
                     <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
@@ -364,9 +336,9 @@
                         <a href="{% url 'appointments:appointment_list' %}" class="btn btn-outline-primary">Clear Filters</a>
                     {% else %}
                         <p class="text-muted">Start by scheduling your first appointment.</p>
-                        <a href="{% url 'appointments:appointment_create' %}" class="btn btn-primary">
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#appointmentCreateModal">
                             <i class="bi bi-calendar-plus"></i> Schedule First Appointment
-                        </a>
+                        </button>
                     {% endif %}
                 </div>
             {% endif %}
@@ -844,7 +816,7 @@ function showDayAppointments(dateStr) {
                             <h6 class="card-title text-primary mb-0">
                                 <i class="bi bi-clock"></i> ${appointment.time}
                             </h6>
-                            <span class="badge bg-${statusColors[appointment.status] || 'secondary'}">
+                            <span class="fw-semibold text-${statusColors[appointment.status] || 'secondary'}">
                                 ${appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
                             </span>
                         </div>
@@ -996,7 +968,7 @@ function showAppointmentDetail(appointmentId) {
                         <h6 class="text-success mb-3"><i class="bi bi-clock-fill"></i> Appointment Details</h6>
                         <p class="mb-2"><strong>Time:</strong> ${appointment.time}</p>
                         <p class="mb-2"><strong>Status:</strong> 
-                            <span class="badge bg-${statusColors[appointment.status]}">${appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}</span>
+                            <span class="fw-semibold text-${statusColors[appointment.status]}">${appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}</span>
                         </p>
                         <p class="mb-0"><strong>Duration:</strong> 60 minutes</p>
                     </div>
@@ -1175,6 +1147,213 @@ function cancelAppointment(appointmentId) {
         window.location.href = `/appointments/${appointmentId}/cancel/`;
     }
 }
+</script>
+
+<!-- Appointment Create Modal -->
+<div class="modal fade" id="appointmentCreateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: var(--alafia-gradient); color: white;">
+                <h5 class="modal-title">
+                    <i class="bi bi-calendar-plus"></i> Schedule New Appointment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="appointmentCreateForm" method="post" action="{% url 'appointments:appointment_create_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_patient" class="form-label">
+                                <i class="bi bi-person"></i> Patient <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="id_patient" name="patient" required>
+                                <option value="">Select Patient</option>
+                                {% for patient in all_patients %}
+                                <option value="{{ patient.id }}">{{ patient.get_full_name }} - {{ patient.patient_id }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_service" class="form-label">
+                                <i class="bi bi-clipboard-pulse"></i> Service <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="id_service" name="service" required>
+                                <option value="">Select Service</option>
+                                {% for service in services %}
+                                <option value="{{ service.id }}" data-duration="{{ service.duration_minutes }}" data-price="{{ service.base_price }}">
+                                    {{ service.name }} - {{ service.get_category_display }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted" id="serviceInfo" style="display:none;">
+                                Duration: <span id="serviceDuration">-</span> min | Price: UGX <span id="servicePrice">-</span>
+                            </small>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_provider" class="form-label">
+                                <i class="bi bi-person-badge"></i> Provider <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="id_provider" name="provider" required>
+                                <option value="">Select Provider</option>
+                                {% for provider in providers %}
+                                <option value="{{ provider.id }}">{{ provider.get_full_name }} - {{ provider.get_role_display }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="id_appointment_date" class="form-label">
+                                <i class="bi bi-calendar"></i> Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" class="form-control" id="id_appointment_date" name="appointment_date" required>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="id_appointment_time" class="form-label">
+                                <i class="bi bi-clock"></i> Time <span class="text-danger">*</span>
+                            </label>
+                            <input type="time" class="form-control" id="id_appointment_time" name="appointment_time" value="09:00" required>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="id_notes" class="form-label">
+                                <i class="bi bi-pencil-square"></i> Notes
+                            </label>
+                            <textarea class="form-control" id="id_notes" name="notes" rows="3" placeholder="Special instructions or notes for this appointment"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="submitAppointmentBtn">
+                        <i class="bi bi-check-circle"></i> Schedule Appointment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Service selection handler - show duration and price
+document.addEventListener('DOMContentLoaded', function() {
+    const serviceSelect = document.getElementById('id_service');
+    if (serviceSelect) {
+        serviceSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const duration = selectedOption.getAttribute('data-duration');
+            const price = selectedOption.getAttribute('data-price');
+            const serviceInfo = document.getElementById('serviceInfo');
+            
+            if (duration && price) {
+                document.getElementById('serviceDuration').textContent = duration;
+                document.getElementById('servicePrice').textContent = parseFloat(price).toFixed(0);
+                serviceInfo.style.display = 'block';
+            } else {
+                serviceInfo.style.display = 'none';
+            }
+        });
+    }
+});
+
+// Handle appointment creation form submission
+document.addEventListener('DOMContentLoaded', function() {
+    const appointmentForm = document.getElementById('appointmentCreateForm');
+    if (appointmentForm) {
+        // Set minimum date to today
+        const dateInput = document.getElementById('id_appointment_date');
+        if (dateInput) {
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.setAttribute('min', today);
+        }
+        
+        appointmentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            appointmentForm.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            appointmentForm.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+            
+            const formData = new FormData(this);
+            const submitBtn = document.getElementById('submitAppointmentBtn');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split spinner-border spinner-border-sm"></i> Scheduling...';
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('appointmentCreateModal'));
+                    modal.hide();
+                    appointmentForm.reset();
+                    document.getElementById('serviceInfo').style.display = 'none';
+                    
+                    // Show success alert
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+                    alertDiv.style.zIndex = '9999';
+                    alertDiv.innerHTML = `
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <strong>Success!</strong> ${data.message || 'Appointment scheduled successfully!'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.body.appendChild(alertDiv);
+                    
+                    // Reload page after 2 seconds
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    // Display field errors
+                    if (data.errors) {
+                        for (const [field, errors] of Object.entries(data.errors)) {
+                            const input = appointmentForm.querySelector(`[name="${field}"]`);
+                            if (input) {
+                                input.classList.add('is-invalid');
+                                const feedback = input.parentElement.querySelector('.invalid-feedback');
+                                if (feedback) {
+                                    feedback.textContent = Array.isArray(errors) ? errors.join(', ') : errors;
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Show error message
+                    alert(data.message || 'Error scheduling appointment. Please check the form and try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            });
+        });
+        
+        // Reset modal when closed
+        document.getElementById('appointmentCreateModal').addEventListener('hidden.bs.modal', function() {
+            appointmentForm.reset();
+            appointmentForm.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            appointmentForm.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+            document.getElementById('serviceInfo').style.display = 'none';
+        });
+    }
+});
 </script>
 
 <style>

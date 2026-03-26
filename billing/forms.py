@@ -12,13 +12,30 @@ class InvoiceForm(forms.ModelForm):
             'patient': forms.Select(attrs={'class': 'form-control'}),
             'due_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'tax_rate': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '%'}),
-            'discount_amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '$'}),
+            'discount_amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'UGX 0.00'}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.filter(is_active=True)
+        # Make optional in UI; default to 0 if omitted
+        self.fields['tax_rate'].required = False
+        self.fields['discount_amount'].required = False
+        if not self.fields['tax_rate'].initial:
+            self.fields['tax_rate'].initial = 0
+        if not self.fields['discount_amount'].initial:
+            self.fields['discount_amount'].initial = 0
+
+    def clean(self):
+        cleaned = super().clean()
+        tax_rate = cleaned.get('tax_rate')
+        discount = cleaned.get('discount_amount')
+        if tax_rate in (None, ''):
+            cleaned['tax_rate'] = 0
+        if discount in (None, ''):
+            cleaned['discount_amount'] = 0
+        return cleaned
 
 class InvoiceLineItemForm(forms.ModelForm):
     class Meta:
@@ -28,7 +45,7 @@ class InvoiceLineItemForm(forms.ModelForm):
             'service': forms.Select(attrs={'class': 'form-control service-select'}),
             'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Service description'}),
             'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'value': 1}),
-            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': '$0.00'}),
+            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'UGX 0.00'}),
         }
     
     def __init__(self, *args, **kwargs):

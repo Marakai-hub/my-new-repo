@@ -18,7 +18,7 @@ SECRET_KEY = 'django-insecure-your-secret-key-change-in-production'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['192.168.1.10', '172.16.61.98', '172.16.61.103', '172.16.61.149', '172.16.61.120', '172.16.61.97', '192.168.100.5', '172.16.61.120', '10.140.68.213', '172.16.61.114']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', 'ndunatilab.com', '192.168.137.41', '10.143.184.138', '192.168.100.177']
 
 
 # Application definition
@@ -32,18 +32,21 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',  # For number formatting (intcomma, etc.)
     'crispy_forms',
     'clinic_settings',
     'crispy_bootstrap5',
-    'widget_tweaks',
+    'widget_tweaks', 
     'accounts',
     'patients',
     'appointments',
     'billing',
     'medical_records',
     'reports',
-    'inventory',
     'laboratory',
+    'pharmacy',
+    'staff_management',
+    'budget',
 ]
 
 MIDDLEWARE = [
@@ -54,6 +57,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Role-based access control middleware
+    'accounts.middleware.RoleBasedAccessMiddleware',
+    'accounts.middleware.DataAccessControlMiddleware',
 ]
 
 ROOT_URLCONF = 'clinic_system.urls'
@@ -70,6 +76,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'clinic_settings.context_processors.clinic_settings',
+                'accounts.permissions.user_permissions',
             ],
         },
     },
@@ -143,7 +150,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 # Login URLs
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/patients/'
+LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 
 # Custom User Model
@@ -159,6 +166,24 @@ ROLES = {
     'billing': 'Billing Staff',
     'patient': 'Patient'
 }
+
+# ==================== EMAIL / SMTP SETTINGS ====================
+# Configure Gmail SMTP via environment variables. Use an App Password for Gmail.
+# Example env vars:
+#   EMAIL_HOST_USER=youraddress@gmail.com
+#   EMAIL_HOST_PASSWORD=your_gmail_app_password
+#   DEFAULT_FROM_EMAIL=youraddress@gmail.com
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
+EMAIL_USE_TLS = (os.getenv('EMAIL_USE_TLS', 'true').lower() == 'true')
+EMAIL_USE_SSL = (os.getenv('EMAIL_USE_SSL', 'false').lower() == 'true')
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'mwondhamail@gmail.com')
+# IMPORTANT: Gmail App Passwords must not contain spaces. Remove spaces from the UI string.
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'uftaqjvrheuezjap')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'mwondhamail@gmail.com')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', 20))
 
 # Django Jet Reboot Configuration
 JET_DEFAULT_THEME = 'default'
@@ -195,6 +220,25 @@ JET_THEMES = [
     },
    
 ]
+
+# ─── Cloudinary (PDF cloud hosting for QR codes) ───────────────────────────
+import cloudinary
+cloudinary.config(
+    cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME', 'dkop2nmv0'),
+    api_key=os.environ.get('CLOUDINARY_API_KEY', '651382659514166'),
+    api_secret=os.environ.get('CLOUDINARY_API_SECRET', 'iLMXR2k16xHWLoKQHyxKovJvVew'),
+    secure=True,
+)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ─── Cloudflare R2 (PDF cloud hosting with public URLs) ─────────────────────
+R2_ACCOUNT_ID = 'd9e56a5b8734a445352b276b3d71dd68'
+R2_ACCESS_KEY_ID = 'b8522b5fef1c8f7c20165934658c570a'
+R2_SECRET_ACCESS_KEY = '1596477d0a6a8cebfcf635dde045c0119fce1e9e475d01540189a17e44b61540'
+R2_BUCKET_NAME = 'ndunati'
+R2_ENDPOINT_URL = f'https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com'
+R2_PUBLIC_URL = 'https://pub-2b1439acf6ba43be9caab27cbdd871b1.r2.dev'
+# ─────────────────────────────────────────────────────────────────────────────
 
 JET_SIDE_MENU_COMPACT = True
 JET_CHANGE_FORM_SIBLING_LINKS = False

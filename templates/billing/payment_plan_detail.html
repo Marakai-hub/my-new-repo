@@ -39,7 +39,7 @@
                             </a>
                         </p>
                         <p><strong>Status:</strong> 
-                            <span class="badge bg-{% if payment_plan.status == 'active' %}success{% elif payment_plan.status == 'completed' %}primary{% elif payment_plan.status == 'defaulted' %}danger{% else %}secondary{% endif %}">
+                            <span class="fw-semibold text-{% if payment_plan.status == 'active' %}success{% elif payment_plan.status == 'completed' %}primary{% elif payment_plan.status == 'defaulted' %}danger{% else %}secondary{% endif %}">
                                 {{ payment_plan.get_status_display }}
                             </span>
                         </p>
@@ -131,11 +131,11 @@
                                     <td>UGX {{ payment_plan.monthly_payment }}</td>
                                     <td>
                                         {% if payment_num <= payment_plan.payments_made %}
-                                            <span class="badge bg-success">Paid</span>
+                                            <span class="fw-semibold text-success">Paid</span>
                                         {% elif payment_num == payment_plan.payments_made|add:1 %}
-                                            <span class="badge bg-warning">Due</span>
+                                            <span class="fw-semibold text-warning">Due</span>
                                         {% else %}
-                                            <span class="badge bg-secondary">Pending</span>
+                                            <span class="fw-semibold text-secondary">Pending</span>
                                         {% endif %}
                                     </td>
                                 </tr>

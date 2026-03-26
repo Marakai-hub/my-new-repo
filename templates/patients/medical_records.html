@@ -121,7 +121,7 @@
                                     <td>{{ assessment.assessment_date|date:"M d, Y H:i" }}</td>
                                     <td>{{ assessment.chief_complaint|truncatewords:5 }}</td>
                                     <td>
-                                        <span class="badge bg-{% if assessment.get_priority_level_display == 'Critical' %}danger{% elif assessment.get_priority_level_display == 'High' %}warning{% elif assessment.get_priority_level_display == 'Medium' %}info{% else %}secondary{% endif %}">
+                                        <span class="fw-semibold text-{% if assessment.get_priority_level_display == 'Critical' %}danger{% elif assessment.get_priority_level_display == 'High' %}warning{% elif assessment.get_priority_level_display == 'Medium' %}info{% else %}secondary{% endif %}">
                                             {{ assessment.get_priority_level_display }}
                                         </span>
                                     </td>

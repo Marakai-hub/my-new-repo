@@ -13,11 +13,11 @@ def medical_staff_required(view_func):
     @wraps(view_func)
     @login_required
     def _wrapped_view(request, *args, **kwargs):
-        if request.user.role in ['doctor', 'nutritionist', 'admin']:
+        if request.user.role in ['doctor', 'nutritionist', 'admin', 'nurse']:
             return view_func(request, *args, **kwargs)
         else:
             return render(request, 'medical_records/access_denied.html', {
-                'message': 'Only medical staff (Doctors, Physiotherapists, and Nutritionists) can access medical information.',
+                'message': 'Only medical staff (Doctors, Nurses, Physiotherapists, and Nutritionists) can access medical information.',
                 'user_role': request.user.get_role_display()
             }, status=403)
     return _wrapped_view

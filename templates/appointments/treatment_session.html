@@ -17,46 +17,30 @@
             <div class="card-header py-3">
                 <h6 class="m-0 font-weight-bold text-primary">
                     Treatment Session for {{ appointment.service.name }}
-                    <span class="badge bg-primary ms-2">{{ appointment.appointment_date|date:"M d, Y" }}</span>
+                    <span class="fw-semibold text-primary ms-2">{{ appointment.appointment_date|date:"M d, Y" }}</span>
                 </h6>
             </div>
             <div class="card-body">
                 <form method="post">
                     {% csrf_token %}
                     
-                    <!-- Session Information -->
+                    <!-- Chief Complaint -->
                     <div class="row mb-4">
                         <div class="col-12">
-                            <h5 class="text-primary border-bottom pb-2">Session Details</h5>
-                        </div>
-                        <div class="col-md-6">
-                            {{ form.session_date|as_crispy_field }}
-                        </div>
-                        <div class="col-md-6">
-                            {{ form.duration_minutes|as_crispy_field }}
-                        </div>
-                    </div>
-
-                    <!-- Treatment Provided -->
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <h5 class="text-primary border-bottom pb-2">Treatment Information</h5>
+                            <h5 class="text-primary border-bottom pb-2">Chief Complaint</h5>
                         </div>
                         <div class="col-md-12">
-                            {{ form.treatment_provided|as_crispy_field }}
+                            {{ form.chief_complaint|as_crispy_field }}
                         </div>
                     </div>
 
-                    <!-- Assessment and Progress -->
+                    <!-- Assessment and Findings -->
                     <div class="row mb-4">
                         <div class="col-12">
-                            <h5 class="text-primary border-bottom pb-2">Assessment & Progress</h5>
+                            <h5 class="text-primary border-bottom pb-2">Assessment & Findings</h5>
                         </div>
                         <div class="col-md-12 mb-3">
-                            {{ form.assessment|as_crispy_field }}
-                        </div>
-                        <div class="col-md-12 mb-3">
-                            {{ form.progress_notes|as_crispy_field }}
+                            {{ form.assessment_findings|as_crispy_field }}
                         </div>
                         <div class="col-md-6">
                             {{ form.pain_level_before|as_crispy_field }}
@@ -68,32 +52,50 @@
                         </div>
                     </div>
 
-                    <!-- Exercises and Recommendations -->
+                    <!-- Treatment Provided -->
                     <div class="row mb-4">
                         <div class="col-12">
-                            <h5 class="text-primary border-bottom pb-2">Exercises & Recommendations</h5>
+                            <h5 class="text-primary border-bottom pb-2">Treatment Information</h5>
                         </div>
                         <div class="col-md-12 mb-3">
-                            {{ form.exercises_prescribed|as_crispy_field }}
+                            {{ form.treatment_provided|as_crispy_field }}
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            {{ form.patient_response|as_crispy_field }}
                         </div>
                         <div class="col-md-12">
-                            {{ form.home_care_instructions|as_crispy_field }}
+                            {{ form.functional_improvement|as_crispy_field }}
                         </div>
                     </div>
 
-                    <!-- Follow-up -->
+                    <!-- Exercises and Recommendations -->
                     <div class="row mb-4">
                         <div class="col-12">
-                            <h5 class="text-primary border-bottom pb-2">Follow-up</h5>
+                            <h5 class="text-primary border-bottom pb-2">Home Care & Exercises</h5>
                         </div>
-                        <div class="col-md-6">
-                            {{ form.next_appointment_recommended|as_crispy_field }}
-                        </div>
-                        <div class="col-md-6">
-                            {{ form.follow_up_in_days|as_crispy_field }}
+                        <div class="col-md-12 mb-3">
+                            {{ form.home_exercises|as_crispy_field }}
                         </div>
                         <div class="col-md-12">
-                            {{ form.additional_notes|as_crispy_field }}
+                            {{ form.recommendations|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Follow-up and Completion -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Follow-up & Session Status</h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            {{ form.next_appointment_notes|as_crispy_field }}
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                {{ form.session_completed }}
+                                <label class="form-check-label" for="id_session_completed">
+                                    Mark session as completed
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -142,10 +144,10 @@
             </div>
             <div class="card-body">
                 <p><strong>Service:</strong> {{ appointment.service.name }}</p>
-                <p><strong>Scheduled Duration:</strong> {{ appointment.service.duration }} minutes</p>
+                <p><strong>Scheduled Duration:</strong> {{ appointment.duration_minutes }} minutes</p>
                 <p><strong>Time:</strong> {{ appointment.appointment_time|time:"g:i A" }}</p>
-                {% if appointment.reason_for_visit %}
-                    <p><strong>Reason:</strong> {{ appointment.reason_for_visit }}</p>
+                {% if appointment.notes %}
+                    <p><strong>Notes:</strong> {{ appointment.notes }}</p>
                 {% endif %}
             </div>
         </div>
@@ -208,15 +210,15 @@
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
-                    <a href="{% url 'patients:record_vitals' appointment.patient.patient_id %}" class="btn btn-outline-success btn-sm">
+                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#vitalSignsModal" onclick="setVitalSignsPatient('{{ appointment.patient.patient_id }}')">
                         <i class="bi bi-heart-pulse"></i> Record Vitals
-                    </a>
-                    <a href="{% url 'appointments:appointment_create' %}?patient={{ appointment.patient.patient_id }}" class="btn btn-outline-primary btn-sm">
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#appointmentCreateModal" onclick="openAppointmentModal('{{ appointment.patient.id }}')">
                         <i class="bi bi-calendar-plus"></i> Schedule Follow-up
-                    </a>
-                    <a href="{% url 'medical_records:record_create' %}?patient={{ appointment.patient.patient_id }}" class="btn btn-outline-info btn-sm">
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#medicalRecordModal" onclick="setMedicalRecordPatient('{{ appointment.patient.patient_id }}')">
                         <i class="bi bi-file-medical"></i> Add Medical Record
-                    </a>
+                    </button>
                 </div>
             </div>
         </div>
@@ -241,19 +243,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (painBefore && painAfter) {
         painBefore.addEventListener('change', calculatePainImprovement);
         painAfter.addEventListener('change', calculatePainImprovement);
-    }
-    
-    // Set default session date to now
-    const sessionDate = document.getElementById('id_session_date');
-    if (sessionDate && !sessionDate.value) {
-        const now = new Date();
-        sessionDate.value = now.toISOString().slice(0, 16);
-    }
-    
-    // Set default duration from service
-    const duration = document.getElementById('id_duration_minutes');
-    if (duration && !duration.value) {
-        duration.value = '{{ appointment.service.duration }}';
     }
 });
 </script>

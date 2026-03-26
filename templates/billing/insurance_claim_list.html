@@ -195,7 +195,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <span class="badge bg-info">{{ claim.insurance_provider }}</span>
+                            <span class="fw-semibold text-info">{{ claim.insurance_provider }}</span>
                         </td>
                         <td>
                             <strong>UGX {{ claim.claim_amount|floatformat:0 }}</strong>
@@ -209,15 +209,15 @@
                         </td>
                         <td>
                             {% if claim.status == 'submitted' %}
-                                <span class="badge bg-primary">Submitted</span>
+                                <span class="fw-semibold text-primary">Submitted</span>
                             {% elif claim.status == 'pending' %}
-                                <span class="badge bg-warning">Pending</span>
+                                <span class="fw-semibold text-warning">Pending</span>
                             {% elif claim.status == 'approved' %}
-                                <span class="badge bg-success">Approved</span>
+                                <span class="fw-semibold text-success">Approved</span>
                             {% elif claim.status == 'denied' %}
-                                <span class="badge bg-danger">Denied</span>
+                                <span class="fw-semibold text-danger">Denied</span>
                             {% elif claim.status == 'paid' %}
-                                <span class="badge bg-success">Paid</span>
+                                <span class="fw-semibold text-success">Paid</span>
                             {% endif %}
                         </td>
                         <td>
@@ -350,7 +350,7 @@ function viewClaimDetails(claimId) {
                     <div class="document-info-right-modal">
                         <div class="document-title-modal">INSURANCE CLAIM DETAILS</div>
                         <div class="document-id-modal">Claim #: CLM-${claimId.toString().padStart(6, '0')}</div>
-                        <div class="document-date-modal">Status: <span class="badge bg-warning">Pending</span></div>
+                        <div class="document-date-modal">Status: <span class="fw-semibold text-warning">Pending</span></div>
                     </div>
                 </div>
                 
@@ -404,7 +404,7 @@ function viewClaimDetails(claimId) {
                     </div>
                     <div class="info-row-modal">
                         <span class="info-label-modal">Status:</span>
-                        <span class="info-value-modal"><span class="badge bg-warning">Pending</span></span>
+                        <span class="info-value-modal"><span class="fw-semibold text-warning">Pending</span></span>
                     </div>
                     <div class="info-row-modal">
                         <span class="info-label-modal">Claim Amount:</span>

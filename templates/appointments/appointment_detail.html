@@ -11,23 +11,33 @@
 
 {% block page_actions %}
 <div class="btn-group" role="group">
-    {% if appointment.status == 'scheduled' %}
+    <!-- {% if appointment.status == 'scheduled' %}
         <a href="#" class="btn btn-success" onclick="confirmAppointment({{ appointment.id }})">
             <i class="bi bi-check"></i> Confirm
         </a>
-    {% endif %}
-    {% if appointment.status == 'confirmed' %}
-        <a href="{% url 'appointments:treatment_session' appointment.id %}" class="btn btn-primary">
-            <i class="bi bi-play"></i> Start Treatment
-        </a>
+    {% endif %} -->
+    {% if user.is_staff or user == appointment.patient.user %}
+        {% if appointment.status != 'confirmed' %}
+        <form method="post" action="{% url 'appointments:appointment_confirm' appointment.id %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">
+                <i class="fas fa-check"></i> Confirm Appointment
+            </button>
+        </form>
+        {% endif %}
+        {% if user.is_staff %}
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#appointmentUpdateModal" onclick="loadAppointmentData({{ appointment.id }})">
+            <i class="fas fa-edit"></i> Edit Appointment
+        </button>
+        {% endif %}
     {% endif %}
     {% if appointment.status in 'scheduled,confirmed' %}
-        <a href="#" class="btn btn-warning" onclick="rescheduleAppointment({{ appointment.id }})">
+        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#appointmentRescheduleModal" onclick="loadRescheduleData({{ appointment.id }})">
             <i class="bi bi-calendar-event"></i> Reschedule
-        </a>
-        <a href="#" class="btn btn-danger" onclick="cancelAppointment({{ appointment.id }})">
+        </button>
+        <button class="btn btn-danger" onclick="confirmCancelAppointment({{ appointment.id }})">
             <i class="bi bi-x"></i> Cancel
-        </a>
+        </button>
     {% endif %}
 </div>
 {% endblock %}
@@ -46,7 +56,7 @@
                         <table class="table table-borderless">
                             <tr>
                                 <td><strong>Appointment ID:</strong></td>
-                                <td><span class="badge bg-primary">{{ appointment.id }}</span></td>
+                                <td><span class="fw-semibold text-primary">{{ appointment.id }}</span></td>
                             </tr>
                             <tr>
                                 <td><strong>Date:</strong></td>
@@ -63,7 +73,7 @@
                             <tr>
                                 <td><strong>Status:</strong></td>
                                 <td>
-                                    <span class="badge bg-{% if appointment.status == 'scheduled' %}secondary{% elif appointment.status == 'confirmed' %}primary{% elif appointment.status == 'in_progress' %}warning{% elif appointment.status == 'completed' %}success{% elif appointment.status == 'cancelled' %}danger{% else %}dark{% endif %}">
+                                    <span class="fw-semibold text-{% if appointment.status == 'scheduled' %}secondary{% elif appointment.status == 'confirmed' %}primary{% elif appointment.status == 'in_progress' %}warning{% elif appointment.status == 'completed' %}success{% elif appointment.status == 'cancelled' %}danger{% else %}dark{% endif %}">
                                         {{ appointment.get_status_display }}
                                     </span>
                                 </td>
@@ -87,7 +97,7 @@
                             <tr>
                                 <td><strong>Priority:</strong></td>
                                 <td>
-                                    <span class="badge bg-{% if appointment.priority == 'high' %}danger{% elif appointment.priority == 'medium' %}warning{% else %}info{% endif %}">
+                                    <span class="fw-semibold text-{% if appointment.priority == 'high' %}danger{% elif appointment.priority == 'medium' %}warning{% else %}info{% endif %}">
                                         {{ appointment.get_priority_display }}
                                     </span>
                                 </td>
@@ -190,7 +200,7 @@
                                 <p class="mb-1"><strong>Assessment:</strong> {{ session.assessment|truncatechars:100 }}</p>
                             {% endif %}
                         </div>
-                        <span class="badge bg-success">{{ session.duration_minutes }} min</span>
+                        <span class="fw-semibold text-success">{{ session.duration_minutes }} min</span>
                     </div>
                     <small class="text-muted">By {{ session.provider.get_full_name }}</small>
                 </div>
@@ -209,15 +219,15 @@
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
-                    <a href="{% url 'patients:record_vitals' appointment.patient.patient_id %}" class="btn btn-outline-success">
+                    <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#vitalSignsModal" onclick="setVitalSignsPatient('{{ appointment.patient.patient_id }}')">
                         <i class="bi bi-heart-pulse"></i> Record Vitals
-                    </a>
-                    <a href="{% url 'medical_records:record_create' appointment.patient.patient_id %}?patient={{ appointment.patient.patient_id }}" class="btn btn-outline-info">
+                    </button>
+                    <button class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#medicalRecordModal" onclick="setMedicalRecordPatient('{{ appointment.patient.patient_id }}')">
                         <i class="bi bi-file-medical"></i> Add Medical Record
-                    </a>
-                    <a href="{% url 'billing:invoice_create' %}?patient={{ appointment.patient.patient_id }}&appointment={{ appointment.id }}" class="btn btn-outline-primary">
-                        <i class="bi bi-receipt"></i> Create Invoice
-                    </a>
+                    </button>
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#paymentModal" onclick="setPaymentAppointment('{{ appointment.patient.id }}', '{{ appointment.id }}')">
+                        <i class="bi bi-credit-card"></i> Record Payment
+                    </button>
                 </div>
             </div>
         </div>
@@ -267,7 +277,7 @@
                         <small class="text-muted">{{ recent.appointment_date|date:"M d, Y" }}</small>
                         <div>
                             <strong>{{ recent.service.name }}</strong>
-                            <span class="badge bg-{% if recent.status == 'completed' %}success{% elif recent.status == 'cancelled' %}danger{% else %}secondary{% endif %} ms-2">
+                            <span class="fw-semibold text-{% if recent.status == 'completed' %}success{% elif recent.status == 'cancelled' %}danger{% else %}secondary{% endif %} ms-2">
                                 {{ recent.get_status_display }}
                             </span>
                         </div>
@@ -282,23 +292,204 @@
 </div>
 
 <script>
-function confirmAppointment(appointmentId) {
-    if (confirm('Confirm this appointment?')) {
-        // In a real implementation, make AJAX call to update status
-        window.location.href = `/appointments/${appointmentId}/confirm/`;
+// Load appointment data for edit modal
+function loadAppointmentData(appointmentId) {
+    // Set the form action
+    const form = document.getElementById('appointmentUpdateForm');
+    if (!form) return;
+    
+    form.action = `/appointments/ajax/${appointmentId}/update/`;
+    
+    // Fetch appointment data via AJAX
+    fetch(`/appointments/${appointmentId}/`, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('Failed to fetch appointment data');
+        return response.text();
+    })
+    .then(html => {
+        // Parse the HTML to extract data (or use a JSON endpoint)
+        // For now, populate with data from the page
+        populateUpdateForm();
+    })
+    .catch(error => {
+        console.error('Error loading appointment data:', error);
+        // Fall back to using data from the current page
+        populateUpdateForm();
+    });
+}
+
+// Populate update form with current appointment data
+function populateUpdateForm() {
+    // Patient
+    const patientSelect = document.getElementById('appointment_update_patient_select');
+    if (patientSelect) {
+        patientSelect.innerHTML = '<option value="{{ appointment.patient.id }}" selected>{{ appointment.patient.get_full_name }}</option>';
+    }
+    
+    // Service
+    const serviceSelect = document.getElementById('appointment_update_service_select');
+    if (serviceSelect) {
+        serviceSelect.innerHTML = '<option value="{{ appointment.service.id }}" selected>{{ appointment.service.name }}</option>';
+    }
+    
+    // Provider
+    const providerSelect = document.getElementById('appointment_update_provider_select');
+    if (providerSelect) {
+        providerSelect.innerHTML = '<option value="{{ appointment.provider.id }}" selected>{{ appointment.provider.get_full_name }}</option>';
+    }
+    
+    // Status
+    const statusSelect = document.getElementById('appointment_update_status');
+    if (statusSelect) {
+        statusSelect.value = '{{ appointment.status }}';
+    }
+    
+    // Date
+    const dateInput = document.getElementById('appointment_update_date');
+    if (dateInput) {
+        dateInput.value = '{{ appointment.appointment_date|date:"Y-m-d" }}';
+    }
+    
+    // Time
+    const timeInput = document.getElementById('appointment_update_time');
+    if (timeInput) {
+        timeInput.value = '{{ appointment.appointment_time|time:"H:i" }}';
+    }
+    
+    // Notes
+    const notesTextarea = document.getElementById('appointment_update_notes');
+    if (notesTextarea) {
+        notesTextarea.value = `{{ appointment.notes|escapejs }}`;
     }
 }
 
-function rescheduleAppointment(appointmentId) {
-    // In a real implementation, open a modal or redirect to reschedule form
-    window.location.href = `/appointments/${appointmentId}/reschedule/`;
-}
-
-function cancelAppointment(appointmentId) {
-    if (confirm('Are you sure you want to cancel this appointment?')) {
-        // In a real implementation, make AJAX call to cancel
-        window.location.href = `/appointments/${appointmentId}/cancel/`;
+// Load reschedule modal data
+function loadRescheduleData(appointmentId) {
+    const form = document.getElementById('appointmentRescheduleForm');
+    if (form) {
+        form.action = `/appointments/ajax/${appointmentId}/reschedule/`;
+        
+        // Populate with current date and time
+        const dateInput = document.getElementById('reschedule_date');
+        if (dateInput) {
+            dateInput.value = '{{ appointment.appointment_date|date:"Y-m-d" }}';
+        }
+        
+        const timeInput = document.getElementById('reschedule_time');
+        if (timeInput) {
+            timeInput.value = '{{ appointment.appointment_time|time:"H:i" }}';
+        }
     }
 }
+
+// Confirm and cancel appointment
+function confirmCancelAppointment(appointmentId) {
+    showConfirmModal(
+        'Cancel Appointment',
+        'Are you sure you want to cancel this appointment? This action cannot be undone.',
+        function() {
+            // Make AJAX call to cancel
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            fetch(`/appointments/ajax/${appointmentId}/cancel/`, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    showToast(data.message || 'Error canceling appointment', 'error');
+                }
+            })
+            .catch(error => {
+                showToast('An error occurred', 'error');
+            });
+        },
+        { confirmText: 'Cancel Appointment', confirmClass: 'btn-danger' }
+    );
+}
+
+// Set vital signs patient
+function setVitalSignsPatient(patientId) {
+    const form = document.getElementById('vitalSignsForm');
+    if (form) {
+        form.action = `/patients/ajax/${patientId}/vitals/`;
+    }
+}
+
+// Set medical record patient
+function setMedicalRecordPatient(patientId) {
+    const form = document.getElementById('medicalRecordForm');
+    if (form) {
+        form.action = `/medical_records/ajax/${patientId}/create/`;
+    }
+}
+
+// Set payment appointment
+function setPaymentAppointment(patientId, appointmentId) {
+    const form = document.getElementById('paymentForm');
+    if (form) {
+        form.action = '/billing/ajax/payment/record/';
+        // Set hidden fields
+        const patientInput = form.querySelector('[name="patient"]');
+        if (patientInput) patientInput.value = patientId;
+    }
+}
+
+// Setup form submissions for modals
+document.addEventListener('DOMContentLoaded', function() {
+    // Setup appointment update form
+    const updateForm = document.getElementById('appointmentUpdateForm');
+    if (updateForm) {
+        updateForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('appointmentUpdateForm', 'appointmentUpdateModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+    
+    // Setup reschedule form
+    const rescheduleForm = document.getElementById('appointmentRescheduleForm');
+    if (rescheduleForm) {
+        rescheduleForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('appointmentRescheduleForm', 'appointmentRescheduleModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+    
+    // Setup vital signs form
+    const vitalForm = document.getElementById('vitalSignsForm');
+    if (vitalForm) {
+        vitalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('vitalSignsForm', 'vitalSignsModal', function() {
+                showToast('Vital signs recorded successfully', 'success');
+            });
+        });
+    }
+    
+    // Setup payment form
+    const paymentForm = document.getElementById('paymentForm');
+    if (paymentForm) {
+        paymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('paymentForm', 'paymentModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+});
 </script>
 {% endblock %}

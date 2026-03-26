@@ -17,7 +17,7 @@
             <div class="card-header py-3">
                 <h6 class="m-0 font-weight-bold text-primary">
                     New Medical Record for {{ patient.get_full_name }}
-                    <span class="badge bg-primary ms-2">{{ patient.patient_id }}</span>
+                    <span class="fw-semibold text-primary ms-2">{{ patient.patient_id }}</span>
                 </h6>
             </div>
             <div class="card-body">
@@ -100,23 +100,23 @@
             </div>
             <div class="card-body">
                 <div class="mb-3">
-                    <span class="badge bg-danger me-2">Diagnosis</span>
+                    <span class="fw-semibold text-danger me-2">Diagnosis</span>
                     <small>Medical conditions, diseases, or disorders identified</small>
                 </div>
                 <div class="mb-3">
-                    <span class="badge bg-success me-2">Treatment</span>
+                    <span class="fw-semibold text-success me-2">Treatment</span>
                     <small>Therapeutic interventions, procedures, or treatments provided</small>
                 </div>
                 <div class="mb-3">
-                    <span class="badge bg-info me-2">Assessment</span>
+                    <span class="fw-semibold text-info me-2">Assessment</span>
                     <small>Clinical evaluations, examinations, or assessments</small>
                 </div>
                 <div class="mb-3">
-                    <span class="badge bg-warning me-2">Progress Note</span>
+                    <span class="fw-semibold text-warning me-2">Progress Note</span>
                     <small>Updates on patient progress and response to treatment</small>
                 </div>
                 <div class="mb-3">
-                    <span class="badge bg-secondary me-2">Other</span>
+                    <span class="fw-semibold text-secondary me-2">Other</span>
                     <small>Miscellaneous medical information or notes</small>
                 </div>
             </div>
@@ -136,7 +136,7 @@
                                 <small class="text-muted">{{ record.record_date|date:"M d, Y" }}</small>
                                 <p class="mb-1"><strong>{{ record.title|truncatechars:30 }}</strong></p>
                             </div>
-                            <span class="badge bg-{% if record.record_type == 'diagnosis' %}danger{% elif record.record_type == 'treatment' %}success{% elif record.record_type == 'assessment' %}info{% else %}secondary{% endif %}">
+                            <span class="fw-semibold text-{% if record.record_type == 'diagnosis' %}danger{% elif record.record_type == 'treatment' %}success{% elif record.record_type == 'assessment' %}info{% else %}secondary{% endif %}">
                                 {{ record.get_record_type_display }}
                             </span>
                         </div>

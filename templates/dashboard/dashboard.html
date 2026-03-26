@@ -26,7 +26,7 @@
                     <i class="bi bi-speedometer2 me-2"></i>Overview
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
+            <!-- <li class="nav-item" role="presentation">
                 <button class="nav-link {% if active_tab == 'patients' %}active{% endif %}" 
                         id="patients-tab" 
                         data-bs-toggle="tab" 
@@ -37,7 +37,8 @@
                         aria-selected="{% if active_tab == 'patients' %}true{% else %}false{% endif %}">
                     <i class="bi bi-people me-2"></i>Patients
                 </button>
-            </li>
+            </li> -->
+            {% if user.role not in 'doctor,nutritionist' %}
             <li class="nav-item" role="presentation">
                 <button class="nav-link {% if active_tab == 'patients' %}active{% endif %}" 
                         id="patients-tab" 
@@ -47,9 +48,10 @@
                         role="tab" 
                         aria-controls="patients" 
                         aria-selected="{% if active_tab == 'patients' %}true{% else %}false{% endif %}">
-                    <i class="bi bi-people me-2"></i> <a href="http://172.16.61.98:8000/admin/">Admin</a> 
+                    <i class="bi bi-people me-2"></i> <a href="http://172.16.61.154:8000/admin/">Admin</a> 
                 </button>
             </li>
+            {% endif %}
         </ul>
     </div>
 </div>
@@ -108,7 +110,9 @@
                 <div class="d-flex align-items-center">
                     <div class="flex-grow-1">
                         <div class="metric-label">Triage Queue</div>
-                        <div class="metric-value" style="color: var(--alafia-warning);">{{ pending_triage.count }}</div>
+                        <div class="
+Clinical Dashboard
+" style="color: var(--alafia-warning);">{{ pending_triage.count }}</div>
                         <div class="metric-subtitle">Pending Assessment</div>
                     </div>
                     <div class="metric-icon">
@@ -227,7 +231,7 @@
                                         </a>
                                     </td>
                                     <td>
-                                        <span class="badge bg-{% if triage.priority_level == '1' %}danger{% elif triage.priority_level == '2' %}warning{% else %}info{% endif %}">
+                                        <span class="fw-semibold text-{% if triage.priority_level == '1' %}danger{% elif triage.priority_level == '2' %}warning{% else %}info{% endif %}">
                                             {{ triage.get_priority_level_display }}
                                         </span>
                                     </td>
@@ -385,20 +389,6 @@
                             <small class="text-muted mt-1">Find records</small>
                         </a>
                     </div>
-                    <!-- <div class="col-xl-3 col-md-6">
-                        <a href="{% url 'inventory:drug_list' %}" class="alafia-action-btn w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); color: white; text-decoration: none;">
-                            <i class="bi bi-capsule-pill mb-2" style="font-size: 1.5rem;"></i>
-                            <span class="fw-semibold">Drugs Inventory</span>
-                            <small class="text-muted mt-1">Stock & usage</small>
-                        </a>
-                    </div>
-                    <div class="col-xl-3 col-md-6">
-                        <a href="{% url 'laboratory:labtest_list' %}" class="alafia-action-btn w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%); color: white; text-decoration: none;">
-                            <i class="bi bi-flask mb-2" style="font-size: 1.5rem;"></i>
-                            <span class="fw-semibold">Laboratory</span>
-                            <small class="text-muted mt-1">Tests & results</small>
-                        </a>
-                    </div> -->
                 </div>
             </div>
         </div>
@@ -457,7 +447,7 @@
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label class="form-label">Phone</label>
-                                <input type="tel" class="form-control" name="phone">
+                                <input type="tel" class="form-control" name="phone" placeholder="+1234567890">
                             </div>
                         </div>
                         <div class="col-md-12">
@@ -468,21 +458,95 @@
                         </div>
                     </div>
 
+                    <!-- Identification Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Identification Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Type</label>
+                                <select class="form-select" name="id_type">
+                                    <option value="">Select ID Type</option>
+                                    <option value="NATIONAL">National ID</option>
+                                    <option value="DRIVERS">Driver's License</option>
+                                    <option value="PASSPORT">Passport</option>
+                                    <option value="VOTER">Voter's ID</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Number</label>
+                                <input type="text" class="form-control" name="id_number" placeholder="Enter ID number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visit Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Visit Information</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Reason for Visit</label>
+                                <select class="form-select" name="reason_for_visit">
+                                    <option value="">Select Reason</option>
+                                    <option value="CONSULTATION">General Consultation</option>
+                                    <option value="CHECKUP">Routine Checkup</option>
+                                    <option value="EMERGENCY">Emergency</option>
+                                    <option value="FOLLOWUP">Follow-up Visit</option>
+                                    <option value="REFERRAL">Referral</option>
+                                    <option value="TREATMENT">Treatment</option>
+                                    <option value="SCREENING">Screening</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                                <small class="text-muted">Select the primary reason for this visit</small>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Address Information -->
                     <div class="row mb-4">
                         <div class="col-12">
                             <h6 class="text-primary border-bottom pb-2">Address Information</h6>
                         </div>
-                        <div class="col-md-12">
+                        <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Address Line 1</label>
                                 <input type="text" class="form-control" name="address_line1">
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Address Line 2</label>
+                                <input type="text" class="form-control" name="address_line2">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">City</label>
+                                <input type="text" class="form-control" name="city">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">State/Province</label>
+                                <input type="text" class="form-control" name="state">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Postal Code</label>
+                                <input type="text" class="form-control" name="postal_code">
+                            </div>
+                        </div>
                         <div class="col-md-12">
                             <div class="mb-3">
                                 <label class="form-label">Country</label>
-                                <input type="text" class="form-control" name="country">
+                                <input type="text" class="form-control" name="country" value="Uganda">
                             </div>
                         </div>
                     </div>
@@ -507,7 +571,48 @@
                         <div class="col-md-12">
                             <div class="mb-3">
                                 <label class="form-label">Relationship</label>
-                                <input type="text" class="form-control" name="emergency_contact_relationship">
+                                <input type="text" class="form-control" name="emergency_contact_relationship" placeholder="e.g., Spouse, Parent, Sibling">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medical Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Medical Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Blood Type</label>
+                                <select class="form-select" name="blood_type">
+                                    <option value="">Select Blood Type</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Allergies</label>
+                                <textarea class="form-control" name="allergies" rows="2" placeholder="List any known allergies"></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Medical History</label>
+                                <textarea class="form-control" name="medical_history" rows="2" placeholder="Previous conditions, surgeries, etc."></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Current Medications</label>
+                                <textarea class="form-control" name="current_medications" rows="2" placeholder="List current medications"></textarea>
                             </div>
                         </div>
                     </div>
@@ -533,6 +638,25 @@
                             <div class="mb-3">
                                 <label class="form-label">Group Number</label>
                                 <input type="text" class="form-control" name="insurance_group_number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Group -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Patient Group</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Patient Group (for Pricing)</label>
+                                <select class="form-select" name="patient_group">
+                                    <option value="">Default Pricing</option>
+                                    {% for group in patient_groups %}
+                                    <option value="{{ group.id }}">{{ group.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Assign patient to a group for differential pricing (e.g., Corporate, Insurance, VIP)</small>
                             </div>
                         </div>
                     </div>

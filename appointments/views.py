@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -9,10 +10,11 @@ import calendar
 from .models import Appointment, Service, TreatmentSession, NutritionConsultation
 from .forms import AppointmentForm, TreatmentSessionForm, NutritionConsultationForm
 from patients.models import Patient
+from clinic_system.pagination_utils import paginate_queryset
 
 @login_required
 def appointment_list(request):
-    appointments = Appointment.objects.select_related('patient', 'service', 'provider').all()
+    appointments = Appointment.objects.select_related('patient', 'service', 'provider', 'created_by').all()
     
     # Get filter parameters
     date_from = request.GET.get('date_from')
@@ -59,19 +61,49 @@ def appointment_list(request):
     # Order by appointment date and time
     appointments = appointments.order_by('appointment_date', 'appointment_time')
     
-    # Pagination
-    paginator = Paginator(appointments, 25)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    # Paginate with dynamic page size
+    pagination_data = paginate_queryset(request, appointments, default_page_size=25)
+    
+    # Calculate statistics for bottom cards (today's appointments)
+    from datetime import date
+    today = date.today()
+    
+    # Base queryset for today's stats (respecting provider filter for doctors/nutritionists)
+    today_appointments = Appointment.objects.filter(appointment_date=today)
+    if hasattr(request.user, 'role') and request.user.role in ['doctor', 'nutritionist']:
+        today_appointments = today_appointments.filter(provider=request.user)
+    
+    today_appointments_count = today_appointments.count()
+    completed_today_count = today_appointments.filter(status='completed').count()
+    pending_appointments_count = today_appointments.filter(status__in=['scheduled', 'confirmed']).count()
+    cancelled_today_count = today_appointments.filter(status='cancelled').count()
+    
+    # Get data for appointment creation modal
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    
+    all_patients = Patient.objects.filter(is_active=True).order_by('first_name', 'last_name')
+    services = Service.objects.filter(is_active=True).order_by('category', 'name')
+    providers = User.objects.filter(role__in=['doctor', 'nutritionist', 'physiotherapist'], is_active=True).order_by('first_name', 'last_name')
     
     context = {
-        'page_obj': page_obj,
+        'page_obj': pagination_data['page_obj'],
+        'appointments': pagination_data['items'],
         'date_from': date_from,
         'date_to': date_to,
         'status': status_filter,
         'search_query': search_query,
         'provider_query': provider_query,
         'status_choices': Appointment.STATUS_CHOICES,
+        'page_size': pagination_data['page_size'],
+        'query_string': pagination_data['query_string'],
+        'today_appointments_count': today_appointments_count,
+        'completed_today_count': completed_today_count,
+        'pending_appointments_count': pending_appointments_count,
+        'cancelled_today_count': cancelled_today_count,
+        'all_patients': all_patients,
+        'services': services,
+        'providers': providers,
     }
     return render(request, 'appointments/appointment_list.html', context)
 
@@ -92,8 +124,38 @@ def appointment_create(request):
     return render(request, 'appointments/appointment_create.html', {'form': form})
 
 @login_required
-def appointment_detail(request, pk):
+def appointment_update(request, pk):
     appointment = get_object_or_404(Appointment, pk=pk)
+    
+    if not request.user.is_staff:
+        messages.error(request, "You don't have permission to update this appointment.")
+        return redirect('appointments:appointment_detail', pk=appointment.pk)
+    
+    if request.method == 'POST':
+        form = AppointmentForm(request.POST, instance=appointment)
+        if form.is_valid():
+            updated_appointment = form.save(commit=False)
+            if updated_appointment.service and not updated_appointment.duration_minutes:
+                updated_appointment.duration_minutes = updated_appointment.service.duration_minutes
+            updated_appointment.save()
+            messages.success(request, 'Appointment updated successfully!')
+            return redirect('appointments:appointment_detail', pk=updated_appointment.pk)
+    else:
+        form = AppointmentForm(instance=appointment)
+    
+    context = {
+        'form': form,
+        'appointment': appointment,
+        'title': 'Update Appointment',
+    }
+    return render(request, 'appointments/appointment_form.html', context)
+
+@login_required
+def appointment_detail(request, pk):
+    appointment = get_object_or_404(
+        Appointment.objects.select_related('patient', 'service', 'provider', 'created_by'),
+        pk=pk
+    )
     
     # Check if treatment session or nutrition consultation exists
     treatment_session = getattr(appointment, 'treatment_session', None)
@@ -152,7 +214,7 @@ def treatment_session_create(request, appointment_pk):
         'form': form,
         'appointment': appointment,
     }
-    return render(request, 'appointments/treatment_session_form.html', context)
+    return render(request, 'appointments/treatment_session.html', context)
 
 @login_required
 def treatment_session_update(request, appointment_pk):
@@ -181,7 +243,7 @@ def treatment_session_update(request, appointment_pk):
         'appointment': appointment,
         'treatment_session': treatment_session,
     }
-    return render(request, 'appointments/treatment_session_form.html', context)
+    return render(request, 'appointments/treatment_session.html', context)
 
 @login_required
 def nutrition_consultation_create(request, appointment_pk):
@@ -214,7 +276,41 @@ def nutrition_consultation_create(request, appointment_pk):
         'form': form,
         'appointment': appointment,
     }
-    return render(request, 'appointments/nutrition_consultation_form.html', context)
+    return render(request, 'appointments/nutrition_consultation.html', context)
+
+@login_required
+def confirm_appointment(request, pk):
+    """
+    View to confirm an appointment.
+    Accessible by staff and the patient the appointment belongs to.
+    Handles both GET and POST requests.
+    """
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    # Check permissions - either staff or the patient
+    if not (request.user.is_staff or request.user == appointment.patient.user):
+        messages.error(request, "You don't have permission to confirm this appointment.")
+        return redirect('login')
+    
+    if request.method == 'POST':
+        # Update appointment status
+        appointment.status = 'confirmed'
+        appointment.save()
+        
+        # Add success message
+        messages.success(request, f"Appointment for {appointment.patient} has been confirmed.")
+        
+        # Redirect back to appointment detail or dashboard
+        if request.user.is_staff:
+            return redirect('appointments:appointment_detail', pk=appointment.pk)
+        return redirect('patients:patient_dashboard')
+    
+    # For GET requests, show a confirmation page
+    context = {
+        'appointment': appointment,
+        'title': 'Confirm Appointment',
+    }
+    return render(request, 'appointments/appointment_confirm.html', context)
 
 @login_required
 def nutrition_consultation_update(request, appointment_pk):
@@ -243,7 +339,7 @@ def nutrition_consultation_update(request, appointment_pk):
         'appointment': appointment,
         'consultation': consultation,
     }
-    return render(request, 'appointments/nutrition_consultation_form.html', context)
+    return render(request, 'appointments/nutrition_consultation.html', context)
 
 @login_required
 def calendar_view(request):
@@ -293,7 +389,7 @@ def calendar_view(request):
     else:
         month_end = date(year, month + 1, 1) - timedelta(days=1)
     
-    appointments = Appointment.objects.select_related('patient', 'service', 'provider').filter(
+    appointments = Appointment.objects.select_related('patient', 'service', 'provider', 'created_by').filter(
         appointment_date__range=[month_start, month_end]
     ).order_by('appointment_date', 'appointment_time')
     
@@ -384,7 +480,7 @@ def calendar_day_detail(request, year, month, day):
     except ValueError:
         return JsonResponse({'error': 'Invalid date'}, status=400)
     
-    appointments = Appointment.objects.select_related('patient', 'service', 'provider').filter(
+    appointments = Appointment.objects.select_related('patient', 'service', 'provider', 'created_by').filter(
         appointment_date=selected_date
     ).order_by('appointment_time')
     
@@ -412,3 +508,313 @@ def calendar_day_detail(request, year, month, day):
         'date_display': selected_date.strftime('%B %d, %Y'),
         'appointments': appointments_data
     })
+
+@login_required
+def appointment_cancel(request, pk):
+    """Cancel an appointment"""
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    if request.method == 'POST':
+        # Update appointment status to cancelled
+        appointment.status = 'cancelled'
+        appointment.save()
+        
+        messages.success(request, f'Appointment for {appointment.patient.get_full_name()} has been cancelled.')
+        
+        # Redirect to the referring page or appointment list
+        next_url = request.POST.get('next') or request.GET.get('next')
+        if next_url:
+            return redirect(next_url)
+        return redirect('appointments:appointment_list')
+    
+    # For GET requests, show confirmation page
+    context = {
+        'appointment': appointment,
+    }
+    return render(request, 'appointments/appointment_cancel_confirm.html', context)
+
+@login_required
+def appointment_reschedule(request, pk):
+    """Reschedule an appointment"""
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    if request.method == 'POST':
+        # Get new date and time from form
+        new_date = request.POST.get('appointment_date')
+        new_time = request.POST.get('appointment_time')
+        
+        if new_date and new_time:
+            appointment.appointment_date = new_date
+            appointment.appointment_time = new_time
+            appointment.save()
+            
+            messages.success(request, f'Appointment rescheduled to {appointment.appointment_date} at {appointment.appointment_time}.')
+            
+            # Redirect to the referring page or appointment list
+            next_url = request.POST.get('next') or request.GET.get('next')
+            if next_url:
+                return redirect(next_url)
+            return redirect('appointments:appointment_detail', pk=appointment.pk)
+        else:
+            messages.error(request, 'Please provide both date and time.')
+    
+    # For GET requests, show reschedule form
+    context = {
+        'appointment': appointment,
+    }
+    return render(request, 'appointments/appointment_reschedule.html', context)
+
+
+# ==================== AJAX-ONLY VIEWS ====================
+
+@login_required
+def appointment_create_ajax(request):
+    """AJAX-only appointment creation view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    form = AppointmentForm(request.POST)
+    if form.is_valid():
+        appointment = form.save(commit=False)
+        appointment.created_by = request.user
+        appointment.duration_minutes = appointment.service.duration_minutes
+        appointment.save()
+        
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': f'Appointment for {appointment.patient.get_full_name()} scheduled successfully!',
+            'appointment_id': appointment.id,
+            'redirect_url': reverse('appointments:appointment_detail', kwargs={'pk': appointment.pk})
+        })
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
+
+@login_required
+def appointment_update_ajax(request, pk):
+    """AJAX-only appointment update view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    if not request.user.is_staff:
+        return JsonResponse({
+            'success': False,
+            'error': "You don't have permission to update this appointment."
+        }, status=403)
+    
+    form = AppointmentForm(request.POST, instance=appointment)
+    if form.is_valid():
+        updated_appointment = form.save(commit=False)
+        if updated_appointment.service and not updated_appointment.duration_minutes:
+            updated_appointment.duration_minutes = updated_appointment.service.duration_minutes
+        updated_appointment.save()
+        
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': 'Appointment updated successfully!',
+            'appointment_id': updated_appointment.id,
+            'redirect_url': reverse('appointments:appointment_detail', kwargs={'pk': updated_appointment.pk})
+        })
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
+
+@login_required
+def appointment_cancel_ajax(request, pk):
+    """AJAX-only appointment cancellation view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    # Update appointment status to cancelled
+    appointment.status = 'cancelled'
+    appointment.save()
+    
+    return JsonResponse({
+        'success': True,
+        'message': f'Appointment for {appointment.patient.get_full_name()} has been cancelled.',
+        'appointment_id': appointment.id
+    })
+
+
+@login_required
+def appointment_reschedule_ajax(request, pk):
+    """AJAX-only appointment reschedule view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    appointment = get_object_or_404(Appointment, pk=pk)
+    
+    # Get new date and time from form
+    new_date = request.POST.get('appointment_date')
+    new_time = request.POST.get('appointment_time')
+    
+    if not new_date or not new_time:
+        return JsonResponse({
+            'success': False,
+            'message': 'Please provide both date and time.'
+        }, status=400)
+    
+    appointment.appointment_date = new_date
+    appointment.appointment_time = new_time
+    appointment.save()
+    
+    from django.urls import reverse
+    return JsonResponse({
+        'success': True,
+        'message': f'Appointment rescheduled to {appointment.appointment_date} at {appointment.appointment_time}.',
+        'appointment_id': appointment.id,
+        'redirect_url': reverse('appointments:appointment_detail', kwargs={'pk': appointment.pk})
+    })
+
+
+@login_required
+def treatment_session_ajax(request, appointment_pk):
+    """AJAX-only treatment session create/update view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    appointment = get_object_or_404(Appointment, pk=appointment_pk)
+    
+    # Check if treatment session already exists
+    treatment_session = getattr(appointment, 'treatment_session', None)
+    
+    if treatment_session:
+        # Update existing session
+        form = TreatmentSessionForm(request.POST, instance=treatment_session)
+    else:
+        # Create new session
+        form = TreatmentSessionForm(request.POST)
+    
+    if form.is_valid():
+        treatment_session = form.save(commit=False)
+        treatment_session.appointment = appointment
+        
+        if form.cleaned_data.get('session_completed'):
+            if not treatment_session.completed_at:
+                treatment_session.completed_at = datetime.now()
+        
+        treatment_session.save()
+        
+        # Update appointment status
+        appointment.status = 'completed' if treatment_session.session_completed else 'in_progress'
+        appointment.save()
+        
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': 'Treatment session recorded successfully!',
+            'appointment_id': appointment.id,
+            'redirect_url': reverse('appointments:appointment_detail', kwargs={'pk': appointment.pk})
+        })
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
+
+@login_required
+def nutrition_consultation_ajax(request, appointment_pk):
+    """AJAX-only nutrition consultation create/update view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    appointment = get_object_or_404(Appointment, pk=appointment_pk)
+    
+    # Check if nutrition consultation already exists
+    consultation = getattr(appointment, 'nutrition_consultation', None)
+    
+    if consultation:
+        # Update existing consultation
+        form = NutritionConsultationForm(request.POST, instance=consultation)
+    else:
+        # Create new consultation
+        form = NutritionConsultationForm(request.POST)
+    
+    if form.is_valid():
+        consultation = form.save(commit=False)
+        consultation.appointment = appointment
+        
+        if form.cleaned_data.get('consultation_completed'):
+            if not consultation.completed_at:
+                consultation.completed_at = datetime.now()
+        
+        consultation.save()
+        
+        # Update appointment status
+        appointment.status = 'completed' if consultation.consultation_completed else 'in_progress'
+        appointment.save()
+        
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': 'Nutrition consultation recorded successfully!',
+            'appointment_id': appointment.id,
+            'redirect_url': reverse('appointments:appointment_detail', kwargs={'pk': appointment.pk})
+        })
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+ 

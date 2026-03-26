@@ -163,13 +163,13 @@
                                 <td>UGX {{ invoice.total_amount|floatformat:0 }}</td>
                                 <td>
                                     {% if invoice.status == 'draft' %}
-                                        <span class="badge bg-secondary">Draft</span>
+                                        <span class="fw-semibold text-secondary">Draft</span>
                                     {% elif invoice.status == 'sent' %}
-                                        <span class="badge bg-primary">Sent</span>
+                                        <span class="fw-semibold text-primary">Sent</span>
                                     {% elif invoice.status == 'paid' %}
-                                        <span class="badge bg-success">Paid</span>
+                                        <span class="fw-semibold text-success">Paid</span>
                                     {% elif invoice.status == 'overdue' %}
-                                        <span class="badge bg-danger">Overdue</span>
+                                        <span class="fw-semibold text-danger">Overdue</span>
                                     {% endif %}
                                 </td>
                                 <td>{{ invoice.created_at|date:"M d, Y" }}</td>
@@ -212,7 +212,7 @@
                                 <td>{{ payment.invoice.patient.get_full_name }}</td>
                                 <td>UGX {{ payment.amount|floatformat:0 }}</td>
                                 <td>
-                                    <span class="badge bg-info">{{ payment.get_payment_method_display }}</span>
+                                    <span class="fw-semibold text-info">{{ payment.get_payment_method_display }}</span>
                                 </td>
                                 <td>{{ payment.payment_date|date:"M d, Y" }}</td>
                             </tr>

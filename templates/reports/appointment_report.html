@@ -11,6 +11,9 @@
 
 {% block page_actions %}
 <div class="btn-group" role="group">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#customApptModal">
+        <i class="bi bi-funnel"></i> Custom Report
+    </button>
     <a href="{% url 'reports:reports_dashboard' %}" class="btn btn-outline-primary">
         <i class="bi bi-arrow-left"></i> Back to Dashboard
     </a>
@@ -94,11 +97,7 @@
                             Completed Rate
                         </div>
                         <div class="h5 mb-0 font-weight-bold text-gray-800">
-                            {% if total_appointments > 0 %}
-                                {% widthratio status_stats|first:'count' total_appointments 100 %}%
-                            {% else %}
-                                0%
-                            {% endif %}
+                            {{ completion_rate }}%
                         </div>
                     </div>
                     <div class="col-auto">
@@ -172,11 +171,11 @@
                     {% for status in status_stats %}
                         <span class="mr-2">
                             <i class="bi bi-circle-fill" style="color: 
-                                {% if status.status == 'completed' %}#1cc88a
-                                {% elif status.status == 'scheduled' %}#4e73df
-                                {% elif status.status == 'cancelled' %}#e74a3b
-                                {% elif status.status == 'no_show' %}#f6c23e
-                                {% else %}#6c757d{% endif %}"></i>
+                                {% if status.status == 'completed' %}var(--alafia-chart-2)
+                                {% elif status.status == 'scheduled' %}var(--alafia-chart-1)
+                                {% elif status.status == 'cancelled' %}var(--alafia-chart-5)
+                                {% elif status.status == 'no_show' %}var(--alafia-chart-4)
+                                {% else %}var(--alafia-chart-6){% endif %}"></i>
                             {{ status.status|title }}: {{ status.count }}
                         </span>
                     {% endfor %}
@@ -228,23 +227,23 @@
                                 <tr>
                                     <td>
                                         {% if status.status == 'completed' %}
-                                            <span class="badge bg-success">
+                                            <span class="fw-semibold text-success">
                                                 <i class="bi bi-check-circle"></i> {{ status.status|title }}
                                             </span>
                                         {% elif status.status == 'scheduled' %}
-                                            <span class="badge bg-primary">
+                                            <span class="fw-semibold text-primary">
                                                 <i class="bi bi-calendar-check"></i> {{ status.status|title }}
                                             </span>
                                         {% elif status.status == 'cancelled' %}
-                                            <span class="badge bg-danger">
+                                            <span class="fw-semibold text-danger">
                                                 <i class="bi bi-x-circle"></i> {{ status.status|title }}
                                             </span>
                                         {% elif status.status == 'no_show' %}
-                                            <span class="badge bg-warning">
+                                            <span class="fw-semibold text-warning">
                                                 <i class="bi bi-person-x"></i> No Show
                                             </span>
                                         {% else %}
-                                            <span class="badge bg-secondary">{{ status.status|title }}</span>
+                                            <span class="fw-semibold text-secondary">{{ status.status|title }}</span>
                                         {% endif %}
                                     </td>
                                     <td><strong>{{ status.count }}</strong></td>
@@ -311,22 +310,27 @@
                                     <td>
                                         <strong>{{ provider.provider__first_name }} {{ provider.provider__last_name }}</strong>
                                     </td>
-                                    <td>{{ provider.count }}</td>
+                                    <td>
+                                        <span class="fw-semibold text-secondary">{{ provider.total_count }}</span>
+                                        <small class="text-muted ms-2">
+                                            (✓{{ provider.completed }} | ⏱{{ provider.scheduled }} | ✗{{ provider.cancelled }})
+                                        </small>
+                                    </td>
                                     <td>
                                         <div class="progress" style="height: 20px;">
                                             <div class="progress-bar bg-info" role="progressbar" 
-                                                 style="width: {% widthratio provider.count provider_stats.0.count 100 %}%">
-                                                {% widthratio provider.count provider_stats.0.count 100 %}%
+                                                 style="width: {% widthratio provider.total_count provider_stats.0.total_count 100 %}%">
+                                                {% widthratio provider.total_count provider_stats.0.total_count 100 %}%
                                             </div>
                                         </div>
                                     </td>
                                     <td>
-                                        {% if provider.count >= 20 %}
-                                            <span class="badge bg-success">High</span>
-                                        {% elif provider.count >= 10 %}
-                                            <span class="badge bg-primary">Medium</span>
+                                        {% if provider.total_count >= 20 %}
+                                            <span class="fw-semibold text-success">High</span>
+                                        {% elif provider.total_count >= 10 %}
+                                            <span class="fw-semibold text-primary">Medium</span>
                                         {% else %}
-                                            <span class="badge bg-warning">Low</span>
+                                            <span class="fw-semibold text-warning">Low</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -373,7 +377,7 @@
                             </td>
                             <td>{{ service.count }}</td>
                             <td>
-                                <span class="badge bg-primary">#{{ forloop.counter }}</span>
+                                <span class="fw-semibold text-primary">#{{ forloop.counter }}</span>
                             </td>
                             <td>
                                 <div class="progress" style="height: 20px;">
@@ -394,11 +398,11 @@
                             </td>
                             <td>
                                 {% if service.count >= 10 %}
-                                    <span class="badge bg-success">Popular</span>
+                                    <span class="fw-semibold text-success">Popular</span>
                                 {% elif service.count >= 5 %}
-                                    <span class="badge bg-primary">Moderate</span>
+                                    <span class="fw-semibold text-primary">Moderate</span>
                                 {% else %}
-                                    <span class="badge bg-warning">Low Demand</span>
+                                    <span class="fw-semibold text-warning">Low Demand</span>
                                 {% endif %}
                             </td>
                         </tr>
@@ -419,11 +423,102 @@
 <form style="display: none;">
     {% csrf_token %}
 </form>
+
+<!-- Custom Appointment Report Modal -->
+<div class="modal fade" id="customApptModal" tabindex="-1" aria-labelledby="customApptModalLabel" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable">
+<div class="modal-content">
+    <div class="modal-header" style="background: var(--alafia-gradient);">
+        <h5 class="modal-title text-white" id="customApptModalLabel"><i class="bi bi-funnel me-2"></i>Generate Custom Appointment Report</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="get" action="{% url 'reports:custom_appointment_report' %}">
+    <div class="modal-body">
+        <p class="text-muted small mb-3">Select your criteria below. Only filled fields are applied as filters.</p>
+
+        <div class="card mb-3 border">
+            <div class="card-header bg-light py-2"><h6 class="mb-0"><i class="bi bi-calendar3 me-1"></i> Date Range</h6></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small">From</label>
+                        <input type="date" name="date_from" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">To</label>
+                        <input type="date" name="date_to" class="form-control form-control-sm">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3 border">
+            <div class="card-header bg-light py-2"><h6 class="mb-0"><i class="bi bi-calendar-check me-1"></i> Appointment Filters</h6></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small">Service</label>
+                        <select name="service" class="form-select form-select-sm">
+                            <option value="">All Services</option>
+                            {% for s in all_services %}
+                            <option value="{{ s.pk }}">{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Category</label>
+                        <select name="service_category" class="form-select form-select-sm">
+                            <option value="">All Categories</option>
+                            {% for val, label in all_service_categories %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Provider</label>
+                        <select name="provider" class="form-select form-select-sm">
+                            <option value="">All Providers</option>
+                            {% for p in all_providers %}
+                            <option value="{{ p.pk }}">{{ p.get_full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Status</label>
+                        <select name="appt_status" class="form-select form-select-sm">
+                            <option value="">All</option>
+                            {% for val, label in appt_statuses %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Patient Name</label>
+                        <input type="text" name="patient_name" class="form-control form-control-sm" placeholder="Search by name...">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-bar-chart me-1"></i> Generate Report</button>
+    </div>
+    </form>
+</div>
+</div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+// Helper function to get CSS variable values
+function getCSSVariable(name) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value;
+}
+
 // Status Distribution Chart
 const statusCtx = document.getElementById('statusChart').getContext('2d');
 const statusChart = new Chart(statusCtx, {
@@ -440,8 +535,20 @@ const statusChart = new Chart(statusCtx, {
                     {{ status.count }}{% if not forloop.last %},{% endif %}
                 {% endfor %}
             ],
-            backgroundColor: ['#1cc88a', '#4e73df', '#e74a3b', '#f6c23e', '#6c757d'],
-            hoverBackgroundColor: ['#17a673', '#2e59d9', '#c0392b', '#d4ac0d', '#5a6268'],
+            backgroundColor: [
+                getCSSVariable('--alafia-chart-2') || '#1cc88a',
+                getCSSVariable('--alafia-chart-1') || '#4e73df',
+                getCSSVariable('--alafia-chart-5') || '#e74a3b',
+                getCSSVariable('--alafia-chart-4') || '#f6c23e',
+                getCSSVariable('--alafia-chart-6') || '#6c757d'
+            ],
+            hoverBackgroundColor: [
+                getCSSVariable('--alafia-chart-2') || '#17a673',
+                getCSSVariable('--alafia-chart-1') || '#2e59d9',
+                getCSSVariable('--alafia-chart-5') || '#c0392b',
+                getCSSVariable('--alafia-chart-4') || '#d4ac0d',
+                getCSSVariable('--alafia-chart-6') || '#5a6268'
+            ],
             hoverBorderColor: "rgba(234, 236, 244, 1)",
         }],
     },
@@ -482,9 +589,9 @@ const serviceChart = new Chart(serviceCtx, {
                     {{ service.count }}{% if not forloop.last %},{% endif %}
                 {% endfor %}
             ],
-            backgroundColor: '#4e73df',
-            hoverBackgroundColor: '#2e59d9',
-            borderColor: '#4e73df',
+            backgroundColor: getCSSVariable('--alafia-chart-1') || '#4e73df',
+            hoverBackgroundColor: getCSSVariable('--alafia-chart-1') || '#2e59d9',
+            borderColor: getCSSVariable('--alafia-chart-1') || '#4e73df',
             borderWidth: 1
         }]
     },

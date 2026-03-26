@@ -1,14 +1,14 @@
 {% extends "admin/base.html" %}
 {% load i18n static %}
 
-{% block title %}{{ title }} | {{ site_title|default:_('Alafia Point Wellness Clinic Admin') }}{% endblock %}
+{% block title %}{{ title }} | {{ site_title|default:_('Excellence med care') }}{% endblock %}
 
 {% block extrahead %}
 {{ block.super }}
-<!-- Google Fonts -->
+<!-- Google Fonts (still remote unless you host Inter locally) -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<!-- Font Awesome -->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<!-- Font Awesome (local) -->
+<link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
 
 <style>
     :root {
@@ -668,7 +668,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <h1 id="site-name">
     <a href="{% url 'admin:index' %}">
         <i class="fas fa-hospital-alt" style="margin-right: 0.75rem;"></i>
-        Alafia Point Wellness Clinic
+        Excellence Med Care
     </a>
 </h1>
 {% endblock %}

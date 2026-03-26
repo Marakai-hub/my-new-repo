@@ -142,13 +142,13 @@
                     <div class="col-sm-6"><strong>Status:</strong></div>
                     <div class="col-sm-6">
                         {% if invoice.status == 'draft' %}
-                            <span class="badge bg-secondary">Draft</span>
+                            <span class="fw-semibold text-secondary">Draft</span>
                         {% elif invoice.status == 'sent' %}
-                            <span class="badge bg-primary">Sent</span>
+                            <span class="fw-semibold text-primary">Sent</span>
                         {% elif invoice.status == 'paid' %}
-                            <span class="badge bg-success">Paid</span>
+                            <span class="fw-semibold text-success">Paid</span>
                         {% elif invoice.status == 'overdue' %}
-                            <span class="badge bg-danger">Overdue</span>
+                            <span class="fw-semibold text-danger">Overdue</span>
                         {% endif %}
                     </div>
                 </div>

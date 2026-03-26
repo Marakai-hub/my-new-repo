@@ -2,23 +2,29 @@ import os
 import barcode
 from barcode.writer import ImageWriter
 from io import BytesIO
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from django.conf import settings
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse, HttpResponse
 from django.core.files.base import ContentFile
-from .models import Patient, VitalSigns, Triage, Assessment, TriageAssessment
-from .forms import PatientForm, VisitingPatientForm, VitalSignsForm, TriageForm, AssessmentForm, PhysiotherapyAssessmentForm, NutritionAssessmentForm, TriageAssessmentForm
+from django.views.decorators.http import require_http_methods
+from .models import Patient, PatientGroup, VitalSigns, Triage, Assessment, TriageAssessment
+from .forms import PatientForm, VisitingPatientForm, VitalSignsForm, TriageForm, AssessmentForm, TriageAssessmentForm
 from appointments.models import Appointment, Service
-from medical_records.decorators import medical_staff_required
+from accounts.permissions import (
+    app_access_required, permission_required, medical_staff_required,
+    admin_or_manager_required, has_permission, has_app_access
+)
 from clinic_settings.models import ClinicSettings
 from django.utils.decorators import method_decorator
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.urls import reverse_lazy
+from clinic_system.pagination_utils import paginate_queryset
 
 def generate_barcode_base64(patient_id):
     """Generate a barcode image and return as base64"""
@@ -39,38 +45,15 @@ def generate_barcode_base64(patient_id):
         return None
 
 @login_required
+@app_access_required('patients')
 def dashboard(request):
     # Get active tab from URL or default to 'overview'
     active_tab = request.GET.get('tab', 'overview')
     
-    # Dashboard statistics
+    # Dashboard statistics - Show all patients for all user roles
     total_patients = Patient.objects.filter(is_active=True).count()
-    
-    # Filter patients based on user role and department
-    if request.user.role == 'nutritionist':
-        # Nutritionists only see patients assigned to nutrition department
-        recent_patients = Patient.objects.filter(
-            is_active=True,
-            triages__assigned_department='nutrition'
-        ).distinct().order_by('-registration_date')[:10]
-        pending_triage = Triage.objects.filter(
-            priority_level__in=['1', '2'],
-            assigned_department='nutrition'
-        ).order_by('-triage_date')[:5]
-    elif request.user.role == 'doctor':
-        # Doctors see patients assigned to physiotherapy and general medicine
-        recent_patients = Patient.objects.filter(
-            is_active=True,
-            triages__assigned_department__in=['physiotherapy', 'general']
-        ).distinct().order_by('-registration_date')[:10]
-        pending_triage = Triage.objects.filter(
-            priority_level__in=['1', '2'],
-            assigned_department__in=['physiotherapy', 'general']
-        ).order_by('-triage_date')[:5]
-    else:
-        # Admin, nurses, receptionists see all patients
-        recent_patients = Patient.objects.filter(is_active=True).order_by('-registration_date')[:10]
-        pending_triage = Triage.objects.filter(priority_level__in=['1', '2']).order_by('-triage_date')[:5]
+    recent_patients = Patient.objects.filter(is_active=True).order_by('-registration_date')[:10]
+    pending_triage = Triage.objects.filter(priority_level__in=['1', '2']).order_by('-triage_date')[:5]
     
     # Add barcode data to recent patients
     for patient in recent_patients:
@@ -86,21 +69,10 @@ def dashboard(request):
     return render(request, 'dashboard/dashboard.html', context)
 
 @login_required
+@app_access_required('patients')
 def patient_list(request):
+    # Show all active patients for all user roles
     patients = Patient.objects.filter(is_active=True)
-    
-    # Filter patients based on user role and department
-    if request.user.role == 'nutritionist':
-        # Nutritionists only see patients assigned to nutrition department
-        patients = patients.filter(
-            triages__assigned_department='nutrition'
-        ).distinct()
-    elif request.user.role == 'doctor':
-        # Doctors see patients assigned to physiotherapy and general medicine
-        patients = patients.filter(
-            triages__assigned_department__in=['physiotherapy', 'general']
-        ).distinct()
-    # Admin, nurses, receptionists see all patients (no additional filtering)
     
     # Search functionality
     search_query = request.GET.get('search')
@@ -112,15 +84,20 @@ def patient_list(request):
             Q(phone__icontains=search_query)
         )
     
-    # Pagination
-    paginator = Paginator(patients, 20)  # Show 20 patients per page
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    # Paginate with dynamic page size
+    pagination_data = paginate_queryset(request, patients, default_page_size=25)
+    
+    # Get patient groups for registration modal
+    patient_groups = PatientGroup.objects.all()
     
     context = {
-        'page_obj': page_obj,
+        'page_obj': pagination_data['page_obj'],
+        'patients': pagination_data['items'],
         'search_query': search_query,
         'user_role': request.user.role,
+        'page_size': pagination_data['page_size'],
+        'query_string': pagination_data['query_string'],
+        'patient_groups': patient_groups,
     }
     return render(request, 'patients/patient_list.html', context)
 
@@ -149,51 +126,99 @@ def generate_barcode(patient_id):
     return f'data:image/png;base64,{barcode_base64}'
 
 @login_required
+@app_access_required('patients')
 def patient_detail(request, patient_id):
     patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
+    user = request.user
     
     # Get vital signs (last 10 records)
     vital_signs = VitalSigns.objects.filter(patient=patient).select_related('recorded_by').order_by('-recorded_date')[:10]
     
     # Get recent appointments (last 5 upcoming or recent)
     try:
-        from appointments.models import Appointment
-        appointments = Appointment.objects.filter(patient=patient).select_related('provider', 'service')\
+        from appointments.models import Appointment, Service
+        appointments = Appointment.objects.filter(patient=patient).select_related('provider', 'service', 'created_by')\
             .order_by('-appointment_date', '-appointment_time')[:5]
+        # Get active services for appointment scheduling
+        services = Service.objects.filter(is_active=True).order_by('category', 'name')
     except ImportError:
         appointments = []
+        services = []
     
-    # Get recent documents (last 5)
-    try:
-        from medical_records.models import Document
-        documents = Document.objects.filter(patient=patient).order_by('-uploaded_at')[:5]
-    except ImportError:
-        documents = []
+    # Get recent documents - only if user has medical records access
+    documents = []
+    if has_app_access(user, 'medical_records'):
+        try:
+            from medical_records.models import Document
+            documents = Document.objects.filter(patient=patient).order_by('-uploaded_at')[:5]
+        except ImportError:
+            pass
     
     # Get triage records (last 5)
     triages = Triage.objects.filter(patient=patient)\
         .select_related('triaged_by').order_by('-triage_date')[:5]
     
-    # Get assessments (last 5)
-    assessments = Assessment.objects.filter(patient=patient)\
-        .select_related('assessed_by').order_by('-assessment_date')[:5]
+    # Get assessments - filter based on user role
+    if user.role in ['doctor', 'physiotherapist', 'nutritionist', 'nurse', 'clinical_assistant', 'medical_director', 'admin']:
+        assessments = Assessment.objects.filter(patient=patient)\
+            .select_related('assessed_by').order_by('-assessment_date')[:5]
+    else:
+        assessments = []  # Non-clinical staff can't see assessments
     
-    # Get billing information (invoices)
-    try:
-        from billing.models import Invoice
-        invoices = Invoice.objects.filter(patient=patient).order_by('-issue_date')[:5]
-        # Get draft invoices separately for easy access
-        draft_invoices = Invoice.objects.filter(patient=patient, status='draft').order_by('-created_at')
-    except ImportError:
-        invoices = []
-        draft_invoices = []
+    # Get billing information (invoices) - only if user has billing access
+    invoices = []
+    draft_invoices = []
+    if has_app_access(user, 'billing'):
+        try:
+            from billing.models import Invoice
+            invoices = Invoice.objects.filter(patient=patient).order_by('-issue_date')[:5]
+            # Get draft invoices separately for easy access
+            draft_invoices = Invoice.objects.filter(patient=patient, status='draft').order_by('-created_at')
+        except ImportError:
+            pass
     
     # Generate barcode for the patient
     barcode_data = generate_barcode(patient.patient_id)
     
-    # Laboratory Results for this patient
-    from laboratory.models import LabTestResult
-    lab_results = LabTestResult.objects.filter(request__patient=patient).select_related('request__test').order_by('-date_reported')
+    # Get clinic settings for header
+    try:
+        clinic_settings = ClinicSettings.objects.first()
+    except:
+        clinic_settings = None
+    
+    # Get medical staff for appointment providers
+    User = get_user_model()
+    providers = User.objects.filter(
+        is_active=True,
+        role__in=['doctor', 'physiotherapist', 'nutritionist']
+    ).order_by('first_name', 'last_name')
+    
+    # Laboratory Results and Requests - only if user has lab access
+    lab_results = []
+    lab_requests = []
+    available_lab_tests = []
+    if has_app_access(user, 'laboratory'):
+        try:
+            from laboratory.models import LabTestResult, LabTestRequest, LabTest
+            lab_results = LabTestResult.objects.filter(request__patient=patient).select_related('request__test', 'reported_by').order_by('-date_reported')[:10]
+            lab_requests = LabTestRequest.objects.filter(patient=patient).select_related('test', 'requested_by').order_by('-date_requested')[:10]
+            available_lab_tests = LabTest.objects.filter(is_active=True).order_by('category', 'name')
+        except ImportError:
+            pass
+
+    # Prescriptions - only if user has pharmacy access
+    prescriptions = []
+    medications = []
+    if has_app_access(user, 'pharmacy'):
+        try:
+            from pharmacy.models import Prescription, Medication
+            prescriptions = Prescription.objects.filter(patient=patient)\
+                .select_related('medication', 'prescribed_by', 'dispensed_by')\
+                .order_by('-prescribed_date')[:10]
+            # Get medications for prescription form
+            medications = Medication.objects.filter(is_active=True).order_by('name')
+        except ImportError:
+            pass
 
     # Assessment Prescriptions for this patient (assuming prescriptions are stored in Assessment model's treatment_plan or a related model)
     # If you have a separate Prescription model, replace this logic accordingly
@@ -206,6 +231,9 @@ def patient_detail(request, patient_id):
                 'text': assessment.treatment_plan,
             })
 
+    # Get active patient groups for the edit form
+    patient_groups = PatientGroup.objects.filter(is_active=True).order_by('name')
+    
     context = {
         'patient': patient,
         'vital_signs': vital_signs,
@@ -218,29 +246,39 @@ def patient_detail(request, patient_id):
         'barcode_data': barcode_data,
         'active_tab': 'overview',
         'lab_results': lab_results,
+        'lab_requests': lab_requests,
+        'available_lab_tests': available_lab_tests,
+        'prescriptions': prescriptions,
+        'medications': medications,
         'assessment_prescriptions': assessment_prescriptions,
+        'clinic_settings': clinic_settings,
+        'services': services,
+        'providers': providers,
+        'patient_groups': patient_groups,
     }
     return render(request, 'patients/patient_detail_new.html', context)
 
 @login_required
+@permission_required('patients', 'create')
 def patient_register(request):
     if request.method == 'POST':
         form = PatientForm(request.POST)
         if form.is_valid():
             patient = form.save(commit=False)
             patient.registered_by = request.user
-            # Generate patient ID
-            last_patient = Patient.objects.order_by('-id').first()
-            if last_patient and '-' in last_patient.patient_id:
+            
+            # Generate unique patient ID - get the highest existing ID number
+            max_id = 0
+            for p in Patient.objects.filter(patient_id__startswith='PT-'):
                 try:
-                    last_id = int(last_patient.patient_id.split('-')[1])
-                    patient.patient_id = f"PT-{last_id + 1:06d}"
+                    id_num = int(p.patient_id.split('-')[1])
+                    if id_num > max_id:
+                        max_id = id_num
                 except (ValueError, IndexError):
-                    # If parsing fails, get the count and add 1
-                    patient_count = Patient.objects.count()
-                    patient.patient_id = f"PT-{patient_count + 1:06d}"
-            else:
-                patient.patient_id = "PT-000001"
+                    continue
+            
+            # Generate new ID
+            patient.patient_id = f"PT-{max_id + 1:06d}"
             patient.save()
             messages.success(request, f'Patient {patient.get_full_name()} registered successfully!')
             return redirect('patients:patient_detail', patient_id=patient.patient_id)
@@ -249,7 +287,43 @@ def patient_register(request):
     
     return render(request, 'patients/patient_register.html', {'form': form})
 
+
 @login_required
+@permission_required('patients', 'create')
+def patient_register_ajax(request):
+    """AJAX-only quick patient registration from dashboard modal."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    form = PatientForm(request.POST)
+    if form.is_valid():
+        patient = form.save(commit=False)
+        patient.registered_by = request.user
+
+        max_id = 0
+        for p in Patient.objects.filter(patient_id__startswith='PT-'):
+            try:
+                id_num = int(p.patient_id.split('-')[1])
+                if id_num > max_id:
+                    max_id = id_num
+            except (ValueError, IndexError):
+                continue
+
+        patient.patient_id = f"PT-{max_id + 1:06d}"
+        patient.save()
+
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': f'Patient {patient.get_full_name()} ({patient.patient_id}) registered successfully!',
+            'patient_id': patient.patient_id,
+            'redirect_url': reverse('patients:patient_detail', kwargs={'patient_id': patient.patient_id}),
+        })
+    else:
+        return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+@login_required
+@permission_required('patients', 'create')
 def visiting_patient_register(request):
     if request.method == 'POST':
         form = VisitingPatientForm(request.POST)
@@ -258,19 +332,18 @@ def visiting_patient_register(request):
             patient.registered_by = request.user
             patient.is_visiting_patient = True
             
-            # Generate visiting patient ID with VP prefix
-            last_visiting_patient = Patient.objects.filter(is_visiting_patient=True).order_by('-id').first()
-            if last_visiting_patient and 'VP-' in last_visiting_patient.patient_id:
+            # Generate unique visiting patient ID - get the highest existing ID number
+            max_id = 0
+            for p in Patient.objects.filter(patient_id__startswith='VP-'):
                 try:
-                    last_id = int(last_visiting_patient.patient_id.split('-')[1])
-                    patient.patient_id = f"VP-{last_id + 1:06d}"
+                    id_num = int(p.patient_id.split('-')[1])
+                    if id_num > max_id:
+                        max_id = id_num
                 except (ValueError, IndexError):
-                    # If parsing fails, get the count and add 1
-                    visiting_count = Patient.objects.filter(is_visiting_patient=True).count()
-                    patient.patient_id = f"VP-{visiting_count + 1:06d}"
-            else:
-                patient.patient_id = "VP-000001"
+                    continue
             
+            # Generate new ID
+            patient.patient_id = f"VP-{max_id + 1:06d}"
             patient.save()
             messages.success(request, f'Visiting patient {patient.patient_id} registered successfully!')
             return redirect('patients:patient_detail', patient_id=patient.patient_id)
@@ -300,6 +373,30 @@ def record_vitals(request, patient_id):
         'patient': patient,
     }
     return render(request, 'patients/record_vitals.html', context)
+
+@medical_staff_required
+def record_lab_tests(request, patient_id):
+    patient = get_object_or_404(Patient, patient_id=patient_id)
+    
+    if request.method == 'POST':
+        from .forms import LabTestForm
+        form = LabTestForm(request.POST)
+        if form.is_valid():
+            lab_test = form.save(commit=False)
+            lab_test.patient = patient
+            lab_test.recorded_by = request.user
+            lab_test.save()
+            
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': True, 'message': 'Laboratory tests recorded successfully!'})
+            
+            messages.success(request, 'Laboratory tests recorded successfully!')
+            return redirect('patients:patient_detail', patient_id=patient.patient_id)
+        else:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': False, 'message': 'Please correct the errors in the form.'})
+    
+    return JsonResponse({'success': False, 'message': 'Invalid request method.'})
 
 @medical_staff_required
 def triage_patient(request, patient_id):
@@ -439,6 +536,7 @@ def triage_assessment(request, patient_id):
     return render(request, 'patients/triage_assessment.html', context)
 
 @login_required
+@app_access_required('patients')
 def patient_details_print(request, patient_id):
     patient = get_object_or_404(Patient, patient_id=patient_id)
     
@@ -463,6 +561,13 @@ class PatientUpdateView(UpdateView):
     form_class = PatientForm
     template_name = 'patients/patient_form.html'
     context_object_name = 'patient'
+
+    def get_modal_redirect_url(self):
+        return f"{reverse_lazy('patients:patient_detail', kwargs={'patient_id': self.object.patient_id})}?open_modal=patient_update"
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        return redirect(self.get_modal_redirect_url())
     
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -484,8 +589,9 @@ class PatientUpdateView(UpdateView):
                 'success': False,
                 'errors': form.errors
             })
-        
-        return super().form_invalid(form)
+
+        messages.error(self.request, 'Please correct the errors in the patient update form and try again.')
+        return redirect(self.get_modal_redirect_url())
     
     def get_success_url(self):
         return reverse_lazy('patients:patient_detail', kwargs={'patient_id': self.object.patient_id})
@@ -500,6 +606,7 @@ class PatientUpdateView(UpdateView):
 
 
 @login_required
+@app_access_required('medical_records')
 def patient_medical_records(request, patient_id):
     """View for displaying a patient's medical records."""
     patient = get_object_or_404(Patient, patient_id=patient_id)
@@ -514,12 +621,143 @@ def patient_medical_records(request, patient_id):
         'vital_signs': vital_signs,
         'triages': triages,
         'assessments': assessments,
-        'triage_assessments': triage_assessments,  # Keep for backward compatibility
     }
     return render(request, 'patients/medical_records.html', context)
 
 
-# AJAX-only assessment views
+# =============================================================================
+# DEPRECATED: Specialized assessment views removed (Nov 2, 2025)
+# All assessments now use the unified general_assessment_ajax() function below
+# See ASSESSMENT_SYSTEM_RESTRUCTURE.md for complete documentation
+# =============================================================================
+
+@medical_staff_required
+def general_assessment_ajax(request, patient_id):
+    """AJAX-only general assessment view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
+    form = AssessmentForm(request.POST)
+    
+    if form.is_valid():
+        assessment = form.save(commit=False)
+        assessment.patient = patient
+        assessment.assessed_by = request.user
+        # Set department from form or default to general
+        if not assessment.department:
+            assessment.department = 'general'
+        
+        # Link to appointment if provided
+        appointment_id = request.POST.get('appointment_id')
+        if appointment_id:
+            try:
+                from appointments.models import Appointment
+                appointment = Appointment.objects.get(id=appointment_id, patient=patient)
+                assessment.related_appointment = appointment
+            except Appointment.DoesNotExist:
+                pass
+        
+        assessment.save()
+        
+        # Handle follow-up appointment creation
+        appointment_created = False
+        appointment_details = None
+        follow_up_required = request.POST.get('follow_up_required') == 'on'
+        follow_up_date = request.POST.get('follow_up_date')
+        follow_up_time_str = request.POST.get('follow_up_time', '')
+        follow_up_instructions = request.POST.get('follow_up_instructions', '')
+        
+        # Debug logging
+        print(f"[DEBUG] Follow-up Debug Info:")
+        print(f"[DEBUG] follow_up_required checkbox: {request.POST.get('follow_up_required')}")
+        print(f"[DEBUG] follow_up_required (boolean): {follow_up_required}")
+        print(f"[DEBUG] follow_up_date: {follow_up_date}")
+        print(f"[DEBUG] follow_up_time: {follow_up_time_str}")
+        print(f"[DEBUG] follow_up_instructions: {follow_up_instructions}")
+        
+        if follow_up_required and follow_up_date:
+            try:
+                # Parse follow-up time or use default
+                if follow_up_time_str:
+                    try:
+                        follow_up_time = datetime.strptime(follow_up_time_str, '%H:%M').time()
+                    except ValueError:
+                        follow_up_time = time(9, 0)  # Default to 9:00 AM
+                else:
+                    follow_up_time = time(9, 0)  # Default to 9:00 AM
+                
+                # Get or create a general consultation service
+                service, created = Service.objects.get_or_create(
+                    name='General Follow-up Consultation',
+                    category='consultation',
+                    defaults={
+                        'description': 'Follow-up general medical consultation',
+                        'duration_minutes': 30,
+                        'base_price': 0.00
+                    }
+                )
+                
+                # Create the appointment
+                print(f"[DEBUG] Creating appointment with:")
+                print(f"[DEBUG] - Patient: {patient}")
+                print(f"[DEBUG] - Service: {service.name}")
+                print(f"[DEBUG] - Date: {follow_up_date}")
+                print(f"[DEBUG] - Time: {follow_up_time}")
+                
+                appointment = Appointment.objects.create(
+                    patient=patient,
+                    service=service,
+                    provider=request.user,
+                    appointment_date=follow_up_date,
+                    appointment_time=follow_up_time,
+                    duration_minutes=service.duration_minutes,
+                    status='scheduled',
+                    notes=f"Follow-up from assessment: {follow_up_instructions}" if follow_up_instructions else "Follow-up appointment from general assessment",
+                    created_by=request.user
+                )
+                appointment_created = True
+                print(f"[DEBUG] ✓ Appointment created successfully! ID: {appointment.id}")
+                
+                appointment_details = {
+                    'date': appointment.appointment_date.strftime('%B %d, %Y'),
+                    'time': appointment.appointment_time.strftime('%I:%M %p'),
+                    'service': appointment.service.name
+                }
+            except Exception as e:
+                # Log the error but don't fail the assessment
+                import traceback
+                print(f"[ERROR] Failed to create follow-up appointment: {e}")
+                print(f"[ERROR] Traceback: {traceback.format_exc()}")
+                appointment_details = None
+        
+        response_data = {
+            'success': True,
+            'message': 'Assessment completed successfully!',
+            'assessment_id': assessment.id,
+            'appointment_created': appointment_created
+        }
+        
+        if appointment_created and appointment_details:
+            response_data['appointment_details'] = appointment_details
+        
+        return JsonResponse(response_data)
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
 @medical_staff_required
 def physiotherapy_assessment_ajax(request, patient_id):
     """AJAX-only physiotherapy assessment view"""
@@ -531,24 +769,35 @@ def physiotherapy_assessment_ajax(request, patient_id):
         return JsonResponse({'error': 'AJAX request required'}, status=400)
     
     patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
-    form = PhysiotherapyAssessmentForm(request.POST)
+    form = AssessmentForm(request.POST)
     
     if form.is_valid():
         assessment = form.save(commit=False)
         assessment.patient = patient
         assessment.assessed_by = request.user
         assessment.department = 'physiotherapy'
+        
+        # Link to appointment if provided
+        appointment_id = request.POST.get('appointment_id')
+        if appointment_id:
+            try:
+                from appointments.models import Appointment
+                appointment = Appointment.objects.get(id=appointment_id, patient=patient)
+                assessment.related_appointment = appointment
+            except Appointment.DoesNotExist:
+                pass
+        
         assessment.save()
         
         # Handle follow-up appointment creation
         appointment_created = False
         follow_up_required = request.POST.get('follow_up_required') == 'on'
         follow_up_date = request.POST.get('follow_up_date')
-        follow_up_notes = request.POST.get('follow_up_notes', '')
+        follow_up_instructions = request.POST.get('follow_up_instructions', '')
         
         if follow_up_required and follow_up_date:
             try:
-                # Get or create a physiotherapy service
+                # Get or create a physiotherapy follow-up service
                 service, created = Service.objects.get_or_create(
                     name='Physiotherapy Follow-up',
                     category='physiotherapy',
@@ -565,10 +814,10 @@ def physiotherapy_assessment_ajax(request, patient_id):
                     service=service,
                     provider=request.user,
                     appointment_date=follow_up_date,
-                    appointment_time=time(9, 0),  # Default to 9:00 AM
+                    appointment_time=datetime.now().time(),
                     duration_minutes=service.duration_minutes,
                     status='scheduled',
-                    notes=f"Follow-up from assessment: {follow_up_notes}" if follow_up_notes else "Follow-up appointment from physiotherapy assessment"
+                    notes=f"Follow-up from assessment: {follow_up_instructions}" if follow_up_instructions else "Follow-up appointment from physiotherapy assessment"
                 )
                 appointment_created = True
             except Exception as e:
@@ -593,7 +842,6 @@ def physiotherapy_assessment_ajax(request, patient_id):
             'message': 'Please correct the errors below and try again.'
         }, status=400)
 
-
 @medical_staff_required
 def nutrition_assessment_ajax(request, patient_id):
     """AJAX-only nutrition assessment view"""
@@ -605,24 +853,35 @@ def nutrition_assessment_ajax(request, patient_id):
         return JsonResponse({'error': 'AJAX request required'}, status=400)
     
     patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
-    form = NutritionAssessmentForm(request.POST)
+    form = AssessmentForm(request.POST)
     
     if form.is_valid():
         assessment = form.save(commit=False)
         assessment.patient = patient
         assessment.assessed_by = request.user
         assessment.department = 'nutrition'
+        
+        # Link to appointment if provided
+        appointment_id = request.POST.get('appointment_id')
+        if appointment_id:
+            try:
+                from appointments.models import Appointment
+                appointment = Appointment.objects.get(id=appointment_id, patient=patient)
+                assessment.related_appointment = appointment
+            except Appointment.DoesNotExist:
+                pass
+        
         assessment.save()
         
         # Handle follow-up appointment creation
         appointment_created = False
         follow_up_required = request.POST.get('follow_up_required') == 'on'
         follow_up_date = request.POST.get('follow_up_date')
-        follow_up_notes = request.POST.get('follow_up_notes', '')
+        follow_up_instructions = request.POST.get('follow_up_instructions', '')
         
         if follow_up_required and follow_up_date:
             try:
-                # Get or create a nutrition service
+                # Get or create a nutrition follow-up service
                 service, created = Service.objects.get_or_create(
                     name='Nutrition Follow-up',
                     category='nutrition',
@@ -639,10 +898,10 @@ def nutrition_assessment_ajax(request, patient_id):
                     service=service,
                     provider=request.user,
                     appointment_date=follow_up_date,
-                    appointment_time=time(9, 0),  # Default to 9:00 AM
+                    appointment_time=datetime.now().time(),
                     duration_minutes=service.duration_minutes,
                     status='scheduled',
-                    notes=f"Follow-up from assessment: {follow_up_notes}" if follow_up_notes else "Follow-up appointment from nutrition assessment"
+                    notes=f"Follow-up from assessment: {follow_up_instructions}" if follow_up_instructions else "Follow-up appointment from nutrition assessment"
                 )
                 appointment_created = True
             except Exception as e:
@@ -667,10 +926,334 @@ def nutrition_assessment_ajax(request, patient_id):
             'message': 'Please correct the errors below and try again.'
         }, status=400)
 
-
+@login_required
 @medical_staff_required
-def general_assessment_ajax(request, patient_id):
-    """AJAX-only general assessment view"""
+def physiotherapist_patients(request):
+    """
+    Comprehensive view for physiotherapists to see ALL patients in the physiotherapy department:
+    - Patients currently in the physiotherapy department (via triage)
+    - Patients with physiotherapy assessments (by any physiotherapist)
+    - Patients with physiotherapy appointments
+    - Patients previously worked on in the department
+    """
+    # Check if user is a doctor/physiotherapist
+    if request.user.role != 'doctor':
+        messages.error(request, 'Access denied. This page is only for physiotherapists.')
+        return redirect('patients:dashboard')
+    
+    # Get filter parameters
+    status_filter = request.GET.get('status', 'all')
+    search_query = request.GET.get('search', '')
+    sort_by = request.GET.get('sort', '-last_assessment')
+    view_type = request.GET.get('view', 'all')  # 'all' or 'my_patients'
+    
+    # Get ALL patients in the entire system (not just physiotherapy)
+    all_patients = Patient.objects.filter(is_active=True).distinct()
+    
+    # Get MY patients (only those I've worked with or have appointments with)
+    my_patients = Patient.objects.filter(
+        Q(assessments__assessed_by=request.user) |
+        Q(appointments__provider=request.user),
+        is_active=True
+    ).distinct()
+    
+    # Choose which patient set to display based on view_type
+    if view_type == 'my_patients':
+        patients = my_patients
+    else:
+        patients = all_patients
+    
+    # Debug: Show initial patient count
+    initial_count = patients.count()
+    if initial_count == 0:
+        messages.warning(request, 'No patients found in physiotherapy department. Please ensure patients have been triaged to physiotherapy or have physiotherapy assessments/appointments.')
+    
+    # Apply search filter
+    if search_query:
+        patients = patients.filter(
+            Q(first_name__icontains=search_query) |
+            Q(last_name__icontains=search_query) |
+            Q(patient_id__icontains=search_query) |
+            Q(phone__icontains=search_query)
+        )
+    
+    # Annotate patients with additional data (all assessments and appointments)
+    from django.db.models import Count, Max, Prefetch, Q as QFilter
+    
+    patients = patients.annotate(
+        assessment_count=Count('assessments', distinct=True),
+        last_assessment_date=Max('assessments__assessment_date'),
+        appointment_count=Count('appointments', distinct=True)
+    )
+    
+    # Apply status filter
+    if status_filter == 'active':
+        # Patients with upcoming appointments or recent assessments (within 30 days)
+        from datetime import timedelta
+        from django.utils import timezone
+        thirty_days_ago = timezone.now() - timedelta(days=30)
+        
+        patients = patients.filter(
+            Q(appointments__status__in=['scheduled', 'confirmed', 'in_progress'],
+              appointments__appointment_date__gte=timezone.now().date()) |
+            Q(assessments__assessment_date__gte=thirty_days_ago)
+        ).distinct()
+    elif status_filter == 'follow_up':
+        # Patients requiring follow-up
+        patients = patients.filter(
+            assessments__follow_up_required=True,
+            assessments__follow_up_date__gte=datetime.now().date()
+        ).distinct()
+    elif status_filter == 'completed':
+        # Patients with completed appointments
+        patients = patients.filter(
+            appointments__status='completed'
+        ).distinct()
+    # If status_filter is 'all', don't apply any additional filtering - show all patients
+    
+    # Debug: Show filtered patient count
+    filtered_count = patients.count()
+    if status_filter != 'all' and filtered_count < initial_count:
+        messages.info(request, f'Showing {filtered_count} patients with "{status_filter}" status. Change filter to "All Patients" to see all {initial_count} patients.')
+    
+    # Apply sorting (with fallback to ensure consistent ordering)
+    if sort_by == '-last_assessment':
+        patients = patients.order_by('-last_assessment_date', 'id')
+    elif sort_by == 'name':
+        patients = patients.order_by('first_name', 'last_name', 'id')
+    elif sort_by == '-assessment_count':
+        patients = patients.order_by('-assessment_count', 'id')
+    else:
+        patients = patients.order_by('id')  # Default ordering
+    
+    # Prefetch related data for efficiency (all patient data)
+    patients = patients.prefetch_related(
+        Prefetch('assessments', queryset=Assessment.objects.all().order_by('-assessment_date')),
+        Prefetch('appointments', queryset=Appointment.objects.all().order_by('-appointment_date')),
+        'vital_signs',
+        'triages'
+    )
+    
+    # Debug: Log the actual query and count before pagination
+    final_count = patients.count()
+    print(f"DEBUG: Final patient count before pagination: {final_count}")
+    print(f"DEBUG: Status filter: {status_filter}")
+    print(f"DEBUG: Sort by: {sort_by}")
+    print(f"DEBUG: Search query: {search_query}")
+    
+    # Show debug info to user
+    if view_type == 'my_patients':
+        messages.info(request, f'Showing {final_count} of your patients.')
+    else:
+        messages.info(request, f'Showing {final_count} total patients in the system.')
+    
+    # Pagination
+    paginator = Paginator(patients, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    # Calculate statistics (physiotherapy department only)
+    total_patients = patients.count()
+    total_assessments = Assessment.objects.filter(department='physiotherapy').count()
+    total_appointments = Appointment.objects.filter(service__category='physiotherapy').count()
+    
+    # Upcoming appointments (physiotherapy appointments only)
+    upcoming_appointments = Appointment.objects.filter(
+        service__category='physiotherapy',
+        status__in=['scheduled', 'confirmed'],
+        appointment_date__gte=datetime.now().date()
+    ).select_related('patient', 'provider', 'service').order_by('appointment_date', 'appointment_time')[:10]
+    
+    # Patients requiring follow-up (physiotherapy patients)
+    follow_up_patients = Patient.objects.filter(
+        assessments__department='physiotherapy',
+        assessments__follow_up_required=True,
+        assessments__follow_up_date__gte=datetime.now().date()
+    ).distinct().count()
+    
+    context = {
+        'page_obj': page_obj,
+        'patients': page_obj,
+        'total_patients': total_patients,
+        'total_assessments': total_assessments,
+        'total_appointments': total_appointments,
+        'follow_up_patients': follow_up_patients,
+        'upcoming_appointments': upcoming_appointments,
+        'status_filter': status_filter,
+        'search_query': search_query,
+        'sort_by': sort_by,
+        'view_type': view_type,
+        'all_patients_count': all_patients.count(),
+        'my_patients_count': my_patients.count(),
+    }
+    
+    return render(request, 'patients/physiotherapist_patients.html', context)
+
+@login_required
+@medical_staff_required
+def nutritionist_patients(request):
+    """
+    Comprehensive view for nutritionists to see ALL patients in the clinic:
+    - All patients in the system
+    - Patients with nutrition assessments
+    - Patients with nutrition appointments
+    - Patients previously worked on by the nutritionist
+    """
+    # Check if user is a nutritionist
+    if request.user.role != 'nutritionist':
+        messages.error(request, 'Access denied. This page is only for nutritionists.')
+        return redirect('patients:dashboard')
+    
+    # Get filter parameters
+    status_filter = request.GET.get('status', 'all')
+    search_query = request.GET.get('search', '')
+    sort_by = request.GET.get('sort', '-last_assessment')
+    view_type = request.GET.get('view', 'all')  # 'all' or 'my_patients'
+    
+    # Get ALL patients in the entire system
+    all_patients = Patient.objects.filter(is_active=True).distinct()
+    
+    # Get MY patients (only those I've worked with or have appointments with)
+    my_patients = Patient.objects.filter(
+        Q(assessments__assessed_by=request.user) |
+        Q(appointments__provider=request.user),
+        is_active=True
+    ).distinct()
+    
+    # Choose which patient set to display based on view_type
+    if view_type == 'my_patients':
+        patients = my_patients
+    else:
+        patients = all_patients
+    
+    # Debug: Show initial patient count
+    initial_count = patients.count()
+    if initial_count == 0:
+        messages.warning(request, 'No patients found. Please ensure patients are registered in the system.')
+    
+    # Apply search filter
+    if search_query:
+        patients = patients.filter(
+            Q(first_name__icontains=search_query) |
+            Q(last_name__icontains=search_query) |
+            Q(patient_id__icontains=search_query) |
+            Q(phone__icontains=search_query)
+        )
+    
+    # Annotate patients with additional data (all assessments and appointments)
+    from django.db.models import Count, Max, Prefetch, Q as QFilter
+    
+    patients = patients.annotate(
+        assessment_count=Count('assessments', distinct=True),
+        last_assessment_date=Max('assessments__assessment_date'),
+        appointment_count=Count('appointments', distinct=True)
+    )
+    
+    # Apply status filter
+    if status_filter == 'active':
+        # Patients with upcoming appointments or recent assessments (within 30 days)
+        from datetime import timedelta
+        from django.utils import timezone
+        thirty_days_ago = timezone.now() - timedelta(days=30)
+        
+        patients = patients.filter(
+            Q(appointments__status__in=['scheduled', 'confirmed', 'in_progress'],
+              appointments__appointment_date__gte=timezone.now().date()) |
+            Q(assessments__assessment_date__gte=thirty_days_ago)
+        ).distinct()
+    elif status_filter == 'follow_up':
+        # Patients requiring follow-up
+        patients = patients.filter(
+            assessments__follow_up_required=True,
+            assessments__follow_up_date__gte=datetime.now().date()
+        ).distinct()
+    elif status_filter == 'completed':
+        # Patients with completed appointments
+        patients = patients.filter(
+            appointments__status='completed'
+        ).distinct()
+    
+    # Debug: Show filtered patient count
+    filtered_count = patients.count()
+    if status_filter != 'all' and filtered_count < initial_count:
+        messages.info(request, f'Showing {filtered_count} patients with "{status_filter}" status. Change filter to "All Patients" to see all {initial_count} patients.')
+    
+    # Apply sorting (with fallback to ensure consistent ordering)
+    if sort_by == '-last_assessment':
+        patients = patients.order_by('-last_assessment_date', 'id')
+    elif sort_by == 'name':
+        patients = patients.order_by('first_name', 'last_name', 'id')
+    elif sort_by == '-assessment_count':
+        patients = patients.order_by('-assessment_count', 'id')
+    else:
+        patients = patients.order_by('id')  # Default ordering
+    
+    # Prefetch related data for efficiency (all patient data)
+    patients = patients.prefetch_related(
+        Prefetch('assessments', queryset=Assessment.objects.all().order_by('-assessment_date')),
+        Prefetch('appointments', queryset=Appointment.objects.all().order_by('-appointment_date')),
+        'vital_signs',
+        'triages'
+    )
+    
+    # Debug: Log the actual query and count before pagination
+    final_count = patients.count()
+    
+    # Show debug info to user
+    if view_type == 'my_patients':
+        messages.info(request, f'Showing {final_count} of your patients.')
+    else:
+        messages.info(request, f'Showing {final_count} total patients in the system.')
+    
+    # Pagination
+    paginator = Paginator(patients, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    # Calculate statistics (nutrition department only)
+    total_patients = patients.count()
+    total_assessments = Assessment.objects.filter(department='nutrition').count()
+    total_appointments = Appointment.objects.filter(service__category='nutrition').count()
+    
+    # Upcoming appointments (nutrition appointments only)
+    upcoming_appointments = Appointment.objects.filter(
+        service__category='nutrition',
+        status__in=['scheduled', 'confirmed'],
+        appointment_date__gte=datetime.now().date()
+    ).select_related('patient', 'provider', 'service').order_by('appointment_date', 'appointment_time')[:10]
+    
+    # Patients requiring follow-up (nutrition patients)
+    follow_up_patients = Patient.objects.filter(
+        assessments__department='nutrition',
+        assessments__follow_up_required=True,
+        assessments__follow_up_date__gte=datetime.now().date()
+    ).distinct().count()
+    
+    context = {
+        'page_obj': page_obj,
+        'patients': page_obj,
+        'total_patients': total_patients,
+        'total_assessments': total_assessments,
+        'total_appointments': total_appointments,
+        'follow_up_patients': follow_up_patients,
+        'upcoming_appointments': upcoming_appointments,
+        'status_filter': status_filter,
+        'search_query': search_query,
+        'sort_by': sort_by,
+        'view_type': view_type,
+        'all_patients_count': all_patients.count(),
+        'my_patients_count': my_patients.count(),
+    }
+    
+    return render(request, 'patients/nutritionist_patients.html', context)
+
+
+# ==================== AJAX-ONLY VIEWS ====================
+
+@login_required
+@medical_staff_required
+def vital_signs_record_ajax(request, patient_id):
+    """AJAX-only vital signs recording view"""
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
     
@@ -678,58 +1261,21 @@ def general_assessment_ajax(request, patient_id):
     if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'error': 'AJAX request required'}, status=400)
     
-    patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
-    form = AssessmentForm(request.POST)
+    patient = get_object_or_404(Patient, patient_id=patient_id)
     
+    form = VitalSignsForm(request.POST)
     if form.is_valid():
-        assessment = form.save(commit=False)
-        assessment.patient = patient
-        assessment.assessed_by = request.user
-        # Set department from form or default to general
-        if not assessment.department:
-            assessment.department = 'general'
-        assessment.save()
+        vital_signs = form.save(commit=False)
+        vital_signs.patient = patient
+        vital_signs.recorded_by = request.user
+        vital_signs.save()
         
-        # Handle follow-up appointment creation
-        appointment_created = False
-        follow_up_required = request.POST.get('follow_up_required') == 'on'
-        follow_up_date = request.POST.get('follow_up_date')
-        follow_up_instructions = request.POST.get('follow_up_instructions', '')
-        
-        if follow_up_required and follow_up_date:
-            try:
-                # Get or create a general consultation service
-                service, created = Service.objects.get_or_create(
-                    name='General Follow-up Consultation',
-                    category='consultation',
-                    defaults={
-                        'description': 'Follow-up general medical consultation',
-                        'duration_minutes': 30,
-                        'base_price': 0.00
-                    }
-                )
-                
-                # Create the appointment
-                appointment = Appointment.objects.create(
-                    patient=patient,
-                    service=service,
-                    provider=request.user,
-                    appointment_date=follow_up_date,
-                    appointment_time=time(9, 0),  # Default to 9:00 AM
-                    duration_minutes=service.duration_minutes,
-                    status='scheduled',
-                    notes=f"Follow-up from assessment: {follow_up_instructions}" if follow_up_instructions else "Follow-up appointment from general assessment"
-                )
-                appointment_created = True
-            except Exception as e:
-                # Log the error but don't fail the assessment
-                print(f"Error creating follow-up appointment: {e}")
-        
+        from django.urls import reverse
         return JsonResponse({
             'success': True,
-            'message': 'General assessment completed successfully!',
-            'assessment_id': assessment.id,
-            'appointment_created': appointment_created
+            'message': f'Vital signs for {patient.get_full_name()} recorded successfully!',
+            'vital_id': vital_signs.id,
+            'redirect_url': reverse('patients:patient_detail', kwargs={'patient_id': patient.patient_id})
         })
     else:
         # Return form errors for client-side display
@@ -737,6 +1283,113 @@ def general_assessment_ajax(request, patient_id):
         for field, error_list in form.errors.items():
             errors[field] = error_list
         
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
+
+@login_required
+@medical_staff_required
+def triage_create_ajax(request, patient_id):
+    """AJAX-only triage creation view"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    # Check if request is AJAX
+    if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'error': 'AJAX request required'}, status=400)
+    
+    patient = get_object_or_404(Patient, patient_id=patient_id)
+    
+    form = TriageForm(request.POST)
+    if form.is_valid():
+        triage = form.save(commit=False)
+        triage.patient = patient
+        triage.triaged_by = request.user
+        triage.save()
+        
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': f'Triage for {patient.get_full_name()} completed successfully!',
+            'triage_id': triage.id,
+            'redirect_url': reverse('patients:patient_detail', kwargs={'patient_id': patient.patient_id})
+        })
+    else:
+        # Return form errors for client-side display
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
+        
+        return JsonResponse({
+            'success': False,
+            'errors': errors,
+            'message': 'Please correct the errors below and try again.'
+        }, status=400)
+
+
+@login_required
+@medical_staff_required
+def vital_signs_get_ajax(request, vital_id):
+    """AJAX endpoint to get a single vital signs record as JSON for editing"""
+    vital = get_object_or_404(VitalSigns, pk=vital_id)
+    data = {
+        'id': vital.id,
+        'height': str(vital.height),
+        'weight': str(vital.weight),
+        'blood_pressure_systolic': vital.blood_pressure_systolic,
+        'blood_pressure_diastolic': vital.blood_pressure_diastolic,
+        'heart_rate': vital.heart_rate,
+        'temperature': str(vital.temperature),
+        'respiratory_rate': vital.respiratory_rate,
+        'oxygen_saturation': vital.oxygen_saturation,
+        'eyes_rt': vital.eyes_rt,
+        'eyes_lt': vital.eyes_lt,
+        'ears_rt': vital.ears_rt,
+        'ears_lt': vital.ears_lt,
+        'cardiovascular': vital.cardiovascular,
+        'heart': vital.heart,
+        'lungs': vital.lungs,
+        'chest_xray': vital.chest_xray,
+        'respiratory_exam': vital.respiratory_exam,
+        'gi_abdomen': vital.gi_abdomen,
+        'cns': vital.cns,
+        'psychiatry': vital.psychiatry,
+        'extremities': vital.extremities,
+        'skin': vital.skin,
+        'deformities': vital.deformities,
+        'hernia': vital.hernia,
+        'varicose_veins': vital.varicose_veins,
+        'venereal_diseases': vital.venereal_diseases,
+        'notes': vital.notes,
+    }
+    return JsonResponse({'success': True, 'data': data})
+
+
+@login_required
+@medical_staff_required
+def vital_signs_update_ajax(request, vital_id):
+    """AJAX endpoint to update an existing vital signs record"""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    vital = get_object_or_404(VitalSigns, pk=vital_id)
+    form = VitalSignsForm(request.POST, instance=vital)
+    if form.is_valid():
+        form.save()
+        from django.urls import reverse
+        return JsonResponse({
+            'success': True,
+            'message': 'Vital signs updated successfully!',
+            'vital_id': vital.id,
+            'redirect_url': reverse('patients:patient_detail', kwargs={'patient_id': vital.patient.patient_id})
+        })
+    else:
+        errors = {}
+        for field, error_list in form.errors.items():
+            errors[field] = error_list
         return JsonResponse({
             'success': False,
             'errors': errors,

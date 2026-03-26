@@ -153,4 +153,126 @@
         </div>
     </div>
 </div>
-{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get patient select element
+    const patientSelect = document.querySelector('select[name="patient"]');
+    
+    // Function to get selected patient ID
+    function getSelectedPatientId() {
+        return patientSelect ? patientSelect.value : null;
+    }
+    
+    // Function to update service fields when service is selected
+    function handleServiceChange(serviceSelect) {
+        const serviceId = serviceSelect.value;
+        const patientId = getSelectedPatientId();
+        
+        if (!serviceId) {
+            return;
+        }
+        
+        // Find the parent formset row
+        const row = serviceSelect.closest('.formset-row');
+        if (!row) return;
+        
+        // Get the description and unit_price fields in this row
+        const descriptionField = row.querySelector('input[name*="description"]');
+        const unitPriceField = row.querySelector('input[name*="unit_price"]');
+        
+        // Fetch service details with patient-specific pricing
+        const url = new URL('{% url "billing:get_service_price_for_patient" %}', window.location.origin);
+        url.searchParams.append('service_id', serviceId);
+        if (patientId) {
+            url.searchParams.append('patient_id', patientId);
+        }
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.service) {
+                    // Auto-fill description if empty
+                    if (descriptionField && !descriptionField.value) {
+                        descriptionField.value = data.service.name;
+                    }
+                    
+                    // Auto-fill price with group-adjusted price
+                    if (unitPriceField) {
+                        unitPriceField.value = data.service.price.toFixed(2);
+                        
+                        // Show visual feedback if group pricing is applied
+                        if (data.service.price_type === 'group') {
+                            unitPriceField.style.backgroundColor = '#dcfce7';
+                            unitPriceField.title = `Group price for ${data.service.group_name} (Base: ${data.service.base_price})`;
+                            
+                            // Add a small badge to show group pricing is active
+                            let badge = row.querySelector('.group-price-badge');
+                            if (!badge) {
+                                badge = document.createElement('small');
+                                badge.className = 'group-price-badge text-success d-block';
+                                badge.innerHTML = '<i class="bi bi-tag-fill"></i> Group pricing applied';
+                                unitPriceField.parentElement.appendChild(badge);
+                            }
+                        } else {
+                            unitPriceField.style.backgroundColor = '';
+                            unitPriceField.title = '';
+                            const badge = row.querySelector('.group-price-badge');
+                            if (badge) badge.remove();
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching service price:', error);
+            });
+    }
+    
+    // Attach change event to all service select fields
+    function attachServiceListeners() {
+        const serviceSelects = document.querySelectorAll('select[name*="service"]');
+        serviceSelects.forEach(select => {
+            // Remove existing listener to avoid duplicates
+            select.removeEventListener('change', handleServiceChangeEvent);
+            // Add listener
+            select.addEventListener('change', handleServiceChangeEvent);
+        });
+    }
+    
+    function handleServiceChangeEvent(event) {
+        handleServiceChange(event.target);
+    }
+    
+    // Initial attachment
+    attachServiceListeners();
+    
+    // Re-attach when patient changes (to update all prices)
+    if (patientSelect) {
+        patientSelect.addEventListener('change', function() {
+            // Re-process all selected services with new patient
+            const serviceSelects = document.querySelectorAll('select[name*="service"]');
+            serviceSelects.forEach(select => {
+                if (select.value) {
+                    handleServiceChange(select);
+                }
+            });
+        });
+    }
+    
+    // Watch for dynamically added formset rows (if using formset add functionality)
+    const observer = new MutationObserver(function(mutations) {
+        attachServiceListeners();
+    });
+    
+    const formsetContainer = document.querySelector('.col-md-12');
+    if (formsetContainer) {
+        observer.observe(formsetContainer, {
+            childList: true,
+            subtree: true
+        });
+    }
+});
+</script>
+{% endblock extra_js %}
+{% endblock content %}

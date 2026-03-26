@@ -72,12 +72,45 @@
                         {% endif %}
                     </div>
 
-                    <div class="d-flex justify-content-end">
+                    <div class="d-flex justify-content-end gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-circle"></i> Save Settings
                         </button>
+                        <a href="{% url 'clinic_settings:theme_customization' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-palette"></i> Customize Theme
+                        </a>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Theme Customization Card -->
+        <div class="card shadow mt-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Theme Customization</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Customize the colors and appearance of the entire clinic management system.</p>
+                <div class="d-grid">
+                    <a href="{% url 'clinic_settings:theme_customization' %}" class="btn btn-primary">
+                        <i class="bi bi-palette"></i> Open Theme Customizer
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- System Modules Card -->
+        <div class="card shadow mt-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">System Modules</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Enable or disable system modules to customize which features are available in the clinic.</p>
+                <div class="d-grid">
+                    <a href="{% url 'clinic_settings:modules' %}" class="btn btn-primary">
+                        <i class="bi bi-grid"></i> Manage Modules
+                    </a>
+                </div>
             </div>
         </div>
     </div>

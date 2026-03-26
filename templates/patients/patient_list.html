@@ -78,7 +78,7 @@
                 - Search Results for "{{ search_query }}"
             {% endif %}
             {% if page_obj %}
-                <span class="badge bg-primary ms-2">{{ page_obj.paginator.count }} total</span>
+                <span class="fw-semibold text-primary ms-2">{{ page_obj.paginator.count }} total</span>
             {% endif %}
         </h6>
     </div>
@@ -139,7 +139,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for patient in page_obj %}
+                        {% for patient in patients %}
                         <tr>
                             <td>
                                 {{ patient.patient_id }}
@@ -160,9 +160,9 @@
                                 <a href="{% url 'patients:record_vitals' patient.patient_id %}" class="btn btn-sm btn-link text-muted p-1" title="Vitals">
                                     <i class="bi bi-heart-pulse"></i>
                                 </a>
-                                <a href="{% url 'patients:triage_assessment' patient.patient_id %}" class="btn btn-sm btn-link text-muted p-1" title="Triage">
+                                <!-- <a href="{% url 'patients:triage_assessment' patient.patient_id %}" class="btn btn-sm btn-link text-muted p-1" title="Triage">
                                     <i class="bi bi-clipboard-check"></i>
-                                </a>
+                                </a> -->
                             </td>
                         </tr>
                         {% endfor %}
@@ -170,36 +170,8 @@
                 </table>
             </div>
             
-            <!-- Pagination -->
-            {% if page_obj.has_other_pages %}
-            <nav aria-label="Patients pagination">
-                <ul class="pagination justify-content-center">
-                    {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}">First</a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Previous</a>
-                        </li>
-                    {% endif %}
-                    
-                    <li class="page-item active">
-                        <span class="page-link">
-                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-                        </span>
-                    </li>
-                    
-                    {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}">Next</a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}">Last</a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
+            <!-- Pagination with Page Size Selector -->
+            {% include 'includes/pagination_with_size.html' %}
         {% else %}
             <div class="text-center py-5">
                 <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
@@ -523,7 +495,7 @@ document.getElementById('globalSearch').addEventListener('input', function() {
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label class="form-label">Phone</label>
-                                <input type="tel" class="form-control" name="phone">
+                                <input type="tel" class="form-control" name="phone" placeholder="+1234567890">
                             </div>
                         </div>
                         <div class="col-md-12">
@@ -534,21 +506,95 @@ document.getElementById('globalSearch').addEventListener('input', function() {
                         </div>
                     </div>
 
+                    <!-- Identification Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Identification Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Type</label>
+                                <select class="form-select" name="id_type">
+                                    <option value="">Select ID Type</option>
+                                    <option value="NATIONAL">National ID</option>
+                                    <option value="DRIVERS">Driver's License</option>
+                                    <option value="PASSPORT">Passport</option>
+                                    <option value="VOTER">Voter's ID</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ID Number</label>
+                                <input type="text" class="form-control" name="id_number" placeholder="Enter ID number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visit Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Visit Information</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Reason for Visit</label>
+                                <select class="form-select" name="reason_for_visit">
+                                    <option value="">Select Reason</option>
+                                    <option value="CONSULTATION">General Consultation</option>
+                                    <option value="CHECKUP">Routine Checkup</option>
+                                    <option value="EMERGENCY">Emergency</option>
+                                    <option value="FOLLOWUP">Follow-up Visit</option>
+                                    <option value="REFERRAL">Referral</option>
+                                    <option value="TREATMENT">Treatment</option>
+                                    <option value="SCREENING">Screening</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                                <small class="text-muted">Select the primary reason for this visit</small>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Address Information -->
                     <div class="row mb-4">
                         <div class="col-12">
                             <h6 class="text-primary border-bottom pb-2">Address Information</h6>
                         </div>
-                        <div class="col-md-12">
+                        <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Address Line 1</label>
                                 <input type="text" class="form-control" name="address_line1">
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Address Line 2</label>
+                                <input type="text" class="form-control" name="address_line2">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">City</label>
+                                <input type="text" class="form-control" name="city">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">State/Province</label>
+                                <input type="text" class="form-control" name="state">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Postal Code</label>
+                                <input type="text" class="form-control" name="postal_code">
+                            </div>
+                        </div>
                         <div class="col-md-12">
                             <div class="mb-3">
                                 <label class="form-label">Country</label>
-                                <input type="text" class="form-control" name="country">
+                                <input type="text" class="form-control" name="country" value="Uganda">
                             </div>
                         </div>
                     </div>
@@ -573,7 +619,48 @@ document.getElementById('globalSearch').addEventListener('input', function() {
                         <div class="col-md-12">
                             <div class="mb-3">
                                 <label class="form-label">Relationship</label>
-                                <input type="text" class="form-control" name="emergency_contact_relationship">
+                                <input type="text" class="form-control" name="emergency_contact_relationship" placeholder="e.g., Spouse, Parent, Sibling">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medical Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Medical Information</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Blood Type</label>
+                                <select class="form-select" name="blood_type">
+                                    <option value="">Select Blood Type</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Allergies</label>
+                                <textarea class="form-control" name="allergies" rows="2" placeholder="List any known allergies"></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Medical History</label>
+                                <textarea class="form-control" name="medical_history" rows="2" placeholder="Previous conditions, surgeries, etc."></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Current Medications</label>
+                                <textarea class="form-control" name="current_medications" rows="2" placeholder="List current medications"></textarea>
                             </div>
                         </div>
                     </div>
@@ -599,6 +686,25 @@ document.getElementById('globalSearch').addEventListener('input', function() {
                             <div class="mb-3">
                                 <label class="form-label">Group Number</label>
                                 <input type="text" class="form-control" name="insurance_group_number">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Group -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="text-primary border-bottom pb-2">Patient Group</h6>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Patient Group (for Pricing)</label>
+                                <select class="form-select" name="patient_group">
+                                    <option value="">Default Pricing</option>
+                                    {% for group in patient_groups %}
+                                    <option value="{{ group.id }}">{{ group.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Assign patient to a group for differential pricing (e.g., Corporate, Insurance, VIP)</small>
                             </div>
                         </div>
                     </div>

@@ -158,9 +158,9 @@
                     {% for stat in metrics.export_statistics %}
                         <span class="mr-2">
                             <i class="bi bi-circle-fill" style="color: 
-                                {% if stat.export_format == 'pdf' %}#e74a3b
-                                {% elif stat.export_format == 'excel' %}#1cc88a
-                                {% else %}#f6c23e{% endif %}"></i>
+                                {% if stat.export_format == 'pdf' %}var(--alafia-chart-5)
+                                {% elif stat.export_format == 'excel' %}var(--alafia-chart-2)
+                                {% else %}var(--alafia-chart-4){% endif %}"></i>
                             {{ stat.export_format|upper }}: {{ stat.count }}
                         </span>
                     {% endfor %}
@@ -197,7 +197,7 @@
                             {% for stat in execution_stats %}
                                 <tr>
                                     <td>
-                                        <span class="badge bg-secondary">{{ stat.report_type|title }}</span>
+                                        <span class="fw-semibold text-secondary">{{ stat.report_type|title }}</span>
                                     </td>
                                     <td>{{ stat.count }}</td>
                                     <td>
@@ -215,13 +215,13 @@
                                     </td>
                                     <td>
                                         {% if stat.avg_time <= 2 %}
-                                            <span class="badge bg-success">Excellent</span>
+                                            <span class="fw-semibold text-success">Excellent</span>
                                         {% elif stat.avg_time <= 5 %}
-                                            <span class="badge bg-primary">Good</span>
+                                            <span class="fw-semibold text-primary">Good</span>
                                         {% elif stat.avg_time <= 10 %}
-                                            <span class="badge bg-warning">Fair</span>
+                                            <span class="fw-semibold text-warning">Fair</span>
                                         {% else %}
-                                            <span class="badge bg-danger">Poor</span>
+                                            <span class="fw-semibold text-danger">Poor</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -263,10 +263,10 @@
                             {% for report in metrics.popular_reports|slice:":10" %}
                                 <tr>
                                     <td>
-                                        <span class="badge bg-primary">#{{ forloop.counter }}</span>
+                                        <span class="fw-semibold text-primary">#{{ forloop.counter }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge bg-info">{{ report.report_type|title }}</span>
+                                        <span class="fw-semibold text-info">{{ report.report_type|title }}</span>
                                     </td>
                                     <td>{{ report.report_name|truncatechars:30 }}</td>
                                     <td>
@@ -366,6 +366,12 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+// Helper function to get CSS variable values
+function getCSSVariable(name) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value;
+}
+
 // Daily Trend Chart
 const dailyCtx = document.getElementById('dailyTrendChart').getContext('2d');
 const dailyChart = new Chart(dailyCtx, {
@@ -375,8 +381,8 @@ const dailyChart = new Chart(dailyCtx, {
         datasets: [{
             label: 'Reports Generated',
             data: {{ daily_data|safe }},
-            borderColor: '#4e73df',
-            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            borderColor: getCSSVariable('--alafia-chart-1') || '#4e73df',
+            backgroundColor: (getCSSVariable('--alafia-chart-1') || '#4e73df') + '33',
             borderWidth: 2,
             fill: true,
             tension: 0.3
@@ -426,8 +432,18 @@ const exportChart = new Chart(exportCtx, {
                     {{ stat.count }}{% if not forloop.last %},{% endif %}
                 {% endfor %}
             ],
-            backgroundColor: ['#e74a3b', '#1cc88a', '#f6c23e', '#36b9cc'],
-            hoverBackgroundColor: ['#c0392b', '#17a673', '#d4ac0d', '#2e86ab'],
+            backgroundColor: [
+                getCSSVariable('--alafia-chart-5') || '#e74a3b',
+                getCSSVariable('--alafia-chart-2') || '#1cc88a',
+                getCSSVariable('--alafia-chart-4') || '#f6c23e',
+                getCSSVariable('--alafia-chart-3') || '#36b9cc'
+            ],
+            hoverBackgroundColor: [
+                getCSSVariable('--alafia-chart-5') || '#e74a3b',
+                getCSSVariable('--alafia-chart-2') || '#1cc88a',
+                getCSSVariable('--alafia-chart-4') || '#f6c23e',
+                getCSSVariable('--alafia-chart-3') || '#36b9cc'
+            ],
             hoverBorderColor: "rgba(234, 236, 244, 1)",
         }],
     },

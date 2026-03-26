@@ -38,7 +38,7 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-8">
-                <h5>{{ patient.get_full_name }} <span class="badge bg-primary">{{ patient.patient_id }}</span></h5>
+                <h5>{{ patient.get_full_name }} <span class="fw-semibold text-primary">{{ patient.patient_id }}</span></h5>
                 <p class="text-muted mb-2">
                     Age: {{ patient.get_age }} | Gender: {{ patient.get_gender_display }} | 
                     Phone: {{ patient.phone }}
@@ -93,7 +93,7 @@
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div class="d-flex align-items-center">
                                             <h6 class="mb-0 me-2">{{ record.title }}</h6>
-                                            <span class="badge bg-{% if record.record_type == 'diagnosis' %}danger{% elif record.record_type == 'treatment' %}success{% elif record.record_type == 'assessment' %}info{% elif record.record_type == 'prescription' %}warning{% elif record.record_type == 'lab_result' %}primary{% else %}secondary{% endif %} badge-sm">
+                                            <span class="fw-semibold text-{% if record.record_type == 'diagnosis' %}danger{% elif record.record_type == 'treatment' %}success{% elif record.record_type == 'assessment' %}info{% elif record.record_type == 'prescription' %}warning{% elif record.record_type == 'lab_result' %}primary{% else %}secondary{% endif %} badge-sm">
                                                 {{ record.get_record_type_display }}
                                             </span>
                                         </div>

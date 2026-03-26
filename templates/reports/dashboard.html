@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 
 {% block title %}Reports Dashboard - Physio & Nutrition Clinic{% endblock %}
 
@@ -20,8 +21,17 @@
     <a href="{% url 'reports:appointment_report' %}" class="btn btn-info">
         <i class="bi bi-calendar-check"></i> Appointments
     </a>
+    <a href="{% url 'reports:pharmacy_reports' %}" class="btn btn-outline-primary">
+        <i class="bi bi-capsule"></i> Pharmacy
+    </a>
+    <a href="{% url 'reports:laboratory_reports' %}" class="btn btn-outline-danger">
+        <i class="bi bi-droplet"></i> Laboratory
+    </a>
+    <a href="{% url 'reports:budget_expense_reports' %}" class="btn btn-outline-dark">
+        <i class="bi bi-wallet2"></i> Budget
+    </a>
     <div class="btn-group" role="group">
-        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-download"></i> Export
         </button>
         <ul class="dropdown-menu">
@@ -74,7 +84,7 @@
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
                             Monthly Revenue
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ monthly_revenue|floatformat:0 }}</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ monthly_revenue|floatformat:2|intcomma }}</div>
                     </div>
                     <div class="col-auto">
                         <i class="bi bi-cash fa-2x text-gray-300"></i>
@@ -227,7 +237,7 @@
                                     <td>{{ patient.registration_date|date:"M d, Y" }}</td>
                                     <td>{{ patient.get_age }}</td>
                                     <td>
-                                        <span class="badge bg-success">Active</span>
+                                        <span class="fw-semibold text-success">Active</span>
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -267,9 +277,9 @@
                                         </a>
                                     </td>
                                     <td>{{ invoice.patient.get_full_name }}</td>
-                                    <td>UGX {{ invoice.balance_due|floatformat:0 }}</td>
+                                    <td>UGX {{ invoice.balance_due|floatformat:2|intcomma }}</td>
                                     <td>
-                                        <span class="badge bg-{% if invoice.days_overdue > 30 %}danger{% elif invoice.days_overdue > 15 %}warning{% else %}info{% endif %}">
+                                        <span class="fw-semibold text-{% if invoice.days_overdue > 30 %}danger{% elif invoice.days_overdue > 15 %}warning{% else %}info{% endif %}">
                                             {{ invoice.days_overdue }}
                                         </span>
                                     </td>
@@ -297,8 +307,8 @@ const revenueChart = new Chart(revenueCtx, {
         datasets: [{
             label: 'Revenue',
             data: {{ revenue_data|safe }},
-            borderColor: '#4e73df',
-            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-1').trim() || '#4e73df',
+            backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-1').trim() + '33' || 'rgba(78, 115, 223, 0.1)',
             borderWidth: 2,
             fill: true,
             tension: 0.3
@@ -333,7 +343,12 @@ const demographicsChart = new Chart(demographicsCtx, {
         labels: {{ demographics_labels|safe }},
         datasets: [{
             data: {{ demographics_data|safe }},
-            backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e']
+            backgroundColor: [
+                getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-1').trim() || '#4e73df',
+                getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-2').trim() || '#1cc88a',
+                getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-3').trim() || '#36b9cc',
+                getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-4').trim() || '#f6c23e'
+            ]
         }]
     },
     options: {
@@ -356,7 +371,7 @@ const appointmentChart = new Chart(appointmentCtx, {
         datasets: [{
             label: 'Appointments',
             data: {{ appointment_data|safe }},
-            backgroundColor: '#1cc88a'
+            backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--alafia-chart-2').trim() || '#1cc88a'
         }]
     },
     options: {
@@ -458,6 +473,11 @@ function exportReport(reportType, format) {
     document.body.removeChild(form);
 }
 </script>
+
+<!-- Hidden form for CSRF token -->
+<form style="display: none;">
+    {% csrf_token %}
+</form>
 
 <style>
 .border-left-primary {

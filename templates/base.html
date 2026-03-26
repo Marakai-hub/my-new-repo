@@ -1,3 +1,5 @@
+{% load static %}
+{% load permission_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,46 +7,220 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ clinic_settings.clinic_name }}{% endblock %}</title>
     
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Bootstrap CSS (local) -->
+    <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <!-- Bootstrap Icons (local) -->
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+    <!-- Select2 CSS for searchable dropdowns (local) -->
+    <link href="{% static 'vendor/select2/css/select2.min.css' %}" rel="stylesheet" />
+    <link href="{% static 'vendor/select2/css/select2-bootstrap-5-theme.min.css' %}" rel="stylesheet" />
     <!-- Custom CSS -->
     {% block extra_css %}{% endblock %}
     <!-- Modal CSS -->
     <style>
     .modal-lg { max-width: 700%; }
+    
+    /* Custom modal width for appointment scheduling */
+    .modal-80w {
+        max-width: 80%;
+        width: 80%;
+    }
+    
+    /* Ensure it's responsive on smaller screens */
+    @media (max-width: 768px) {
+        .modal-80w {
+            max-width: 95%;
+            width: 95%;
+        }
+    }
+    
+    /* Minimum 5 rows for all tables */
+    table.table tbody {
+        min-height: 200px;
+    }
+    
+    table.table tbody tr.empty-row {
+        height: 40px;
+        background-color: transparent;
+    }
+    
+    table.table tbody tr.empty-row td {
+        border: none;
+        padding: 0.5rem;
+    }
     </style>
+    
+    <!-- Select2 Custom Styling -->
+    <style>
+        /* Select2 container styling */
+        .select2-container--bootstrap-5 .select2-selection {
+            min-height: 38px;
+            border-color: #dee2e6;
+        }
+        
+        .select2-container--bootstrap-5 .select2-selection:focus,
+        .select2-container--bootstrap-5 .select2-selection--single:focus {
+            border-color: var(--alafia-primary);
+            box-shadow: 0 0 0 0.25rem rgba(27, 94, 150, 0.25);
+        }
+        
+        /* Search input styling */
+        .select2-search--dropdown .select2-search__field {
+            border: 1px solid #dee2e6;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+        }
+        
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: var(--alafia-primary);
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(27, 94, 150, 0.25);
+        }
+        
+        /* Dropdown results styling */
+        .select2-container--bootstrap-5 .select2-results__option--highlighted {
+            background-color: var(--alafia-primary);
+            color: white;
+        }
+        
+        .select2-container--bootstrap-5 .select2-results__option--selected {
+            background-color: var(--alafia-primary-light);
+            color: var(--alafia-primary);
+        }
+        
+        /* Ensure dropdown appears above modal */
+        .select2-container {
+            z-index: 9999 !important;
+        }
+        
+        .select2-dropdown {
+            z-index: 10000 !important;
+            border-color: #dee2e6;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Loading state */
+        .select2-results__option--loading {
+            color: var(--alafia-text-muted);
+        }
+        
+        /* No results message */
+        .select2-results__option--no-results {
+            color: var(--alafia-text-muted);
+            font-style: italic;
+        }
+        
+        /* Clear button styling */
+        .select2-container--bootstrap-5 .select2-selection__clear {
+            color: var(--alafia-danger);
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 0.25rem;
+        }
+        
+        .select2-container--bootstrap-5 .select2-selection__clear:hover {
+            color: var(--alafia-danger-dark);
+        }
+        
+        /* Button Toolbar Styling - Border radius only on outer edges */
+        .btn-toolbar .btn,
+        .btn-toolbar .btn-group > .btn {
+            border-radius: 0;
+            margin-left: -1px; /* Prevent double borders */
+        }
+        
+        /* First button or button group - left border radius */
+        .btn-toolbar .btn:first-child,
+        .btn-toolbar .btn-group:first-child > .btn:first-child {
+            border-top-left-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+            margin-left: 0;
+        }
+        
+        /* Last button or button group - right border radius */
+        .btn-toolbar .btn:last-child,
+        .btn-toolbar .btn-group:last-child > .btn:last-child {
+            border-top-right-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        
+        /* Single button - all corners rounded */
+        .btn-toolbar .btn:only-child,
+        .btn-toolbar .btn-group:only-child > .btn:only-child {
+            border-radius: 0.375rem;
+        }
+        
+        /* Ensure proper z-index layering on hover */
+        .btn-toolbar .btn:hover,
+        .btn-toolbar .btn:focus,
+        .btn-toolbar .btn-group > .btn:hover,
+        .btn-toolbar .btn-group > .btn:focus {
+            z-index: 1;
+        }
+    </style>
+    
     <style>
         :root {
-            --alafia-primary: #1B5E96;
-            --alafia-primary-dark: #154a7a;
-            --alafia-primary-light: #e6f1fa;
-            --alafia-success: #2E8B57;
-            --alafia-success-dark: #236b43;
-            --alafia-success-light: #e8f5f0;
-            --alafia-accent: #00A86B;
-            --alafia-accent-dark: #008554;
-            --alafia-accent-light: #e6f9f3;
-            --alafia-warning: #FF8C00;
-            --alafia-warning-dark: #e67e00;
-            --alafia-warning-light: #fff4e6;
-            --alafia-danger: #dc2626;
-            --alafia-danger-dark: #b91c1c;
-            --alafia-danger-light: #fecaca;
-            --alafia-info: #0891b2;
-            --alafia-info-dark: #0e7490;
-            --alafia-info-light: #cffafe;
-            --alafia-secondary: #64748b;
-            --alafia-secondary-dark: #475569;
-            --alafia-secondary-light: #f1f5f9;
-            --alafia-dark: #1e293b;
-            --alafia-light: #f8fafc;
-            --alafia-border: #e2e8f0;
+            /* Dynamic Theme Colors from Database */
+            --alafia-primary: {{ clinic_settings.primary_color|default:"#1B5E96" }};
+            --alafia-primary-dark: {{ clinic_settings.primary_dark|default:"#154a7a" }};
+            --alafia-primary-light: {{ clinic_settings.primary_light|default:"#e6f1fa" }};
+            --alafia-success: {{ clinic_settings.success_color|default:"#2E8B57" }};
+            --alafia-success-dark: {{ clinic_settings.success_dark|default:"#236b43" }};
+            --alafia-success-light: {{ clinic_settings.success_light|default:"#e8f5f0" }};
+            --alafia-accent: {{ clinic_settings.accent_color|default:"#00A86B" }};
+            --alafia-accent-dark: {{ clinic_settings.accent_dark|default:"#008554" }};
+            --alafia-accent-light: {{ clinic_settings.accent_light|default:"#e6f9f3" }};
+            --alafia-warning: {{ clinic_settings.warning_color|default:"#FF8C00" }};
+            --alafia-warning-dark: {{ clinic_settings.warning_dark|default:"#e67e00" }};
+            --alafia-warning-light: {{ clinic_settings.warning_light|default:"#fff4e6" }};
+            --alafia-danger: {{ clinic_settings.danger_color|default:"#dc2626" }};
+            --alafia-danger-dark: {{ clinic_settings.danger_dark|default:"#b91c1c" }};
+            --alafia-danger-light: {{ clinic_settings.danger_light|default:"#fecaca" }};
+            --alafia-info: {{ clinic_settings.info_color|default:"#0891b2" }};
+            --alafia-info-dark: {{ clinic_settings.info_dark|default:"#0e7490" }};
+            --alafia-info-light: {{ clinic_settings.info_light|default:"#cffafe" }};
+            --alafia-secondary: {{ clinic_settings.secondary_color|default:"#64748b" }};
+            --alafia-secondary-dark: {{ clinic_settings.secondary_dark|default:"#475569" }};
+            --alafia-secondary-light: {{ clinic_settings.secondary_light|default:"#f1f5f9" }};
+            --alafia-chart-1: {{ clinic_settings.chart_color_1|default:"#1B5E96" }};
+            --alafia-chart-2: {{ clinic_settings.chart_color_2|default:"#2E8B57" }};
+            --alafia-chart-3: {{ clinic_settings.chart_color_3|default:"#00A86B" }};
+            --alafia-chart-4: {{ clinic_settings.chart_color_4|default:"#FF8C00" }};
+            --alafia-chart-5: {{ clinic_settings.chart_color_5|default:"#0891b2" }};
+            --alafia-chart-6: {{ clinic_settings.chart_color_6|default:"#dc2626" }};
+            
+            /* Light Mode (Default) */
+            --alafia-dark: {{ clinic_settings.dark_color|default:"#1e293b" }};
+            --alafia-light: {{ clinic_settings.light_color|default:"#f8fafc" }};
+            --alafia-border: {{ clinic_settings.border_color|default:"#e2e8f0" }};
+            --alafia-text-primary: {{ clinic_settings.text_primary|default:"#1e293b" }};
+            --alafia-text-secondary: {{ clinic_settings.text_secondary|default:"#64748b" }};
+            --alafia-text-muted: {{ clinic_settings.text_muted|default:"#94a3b8" }};
+            --alafia-bg-primary: {{ clinic_settings.bg_primary|default:"#ffffff" }};
+            --alafia-bg-secondary: {{ clinic_settings.bg_secondary|default:"#f8fafc" }};
+            --alafia-bg-tertiary: {{ clinic_settings.bg_tertiary|default:"#f1f5f9" }};
+            
+            /* Computed Values */
             --alafia-shadow: 0 2px 4px 0 rgb(27 94 150 / 0.1), 0 1px 2px -1px rgb(27 94 150 / 0.1);
             --alafia-shadow-lg: 0 10px 25px -3px rgb(27 94 150 / 0.15), 0 4px 6px -4px rgb(27 94 150 / 0.1);
             --alafia-gradient: linear-gradient(135deg, var(--alafia-primary) 0%, var(--alafia-success) 100%);
             --alafia-gradient-light: linear-gradient(135deg, var(--alafia-primary-light) 0%, var(--alafia-success-light) 100%);
+        }
+
+        /* Dark Mode Theme */
+        [data-theme="dark"] {
+            --alafia-dark: #f8fafc;
+            --alafia-light: #0f172a;
+            --alafia-border: #334155;
+            --alafia-text-primary: #f1f5f9;
+            --alafia-text-secondary: #cbd5e1;
+            --alafia-text-muted: #94a3b8;
+            --alafia-bg-primary: #1e293b;
+            --alafia-bg-secondary: #0f172a;
+            --alafia-bg-tertiary: #1e293b;
+            --alafia-shadow: 0 2px 4px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.2);
+            --alafia-shadow-lg: 0 10px 25px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
         }
 
         body {
@@ -53,6 +229,7 @@
             color: var(--alafia-dark);
             font-size: 14px;
             line-height: 1.5;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         .sidebar {
@@ -61,10 +238,120 @@
             left: 0;
             height: 100vh;
             overflow-y: auto;
-            background: #ffffff;
+            background: var(--alafia-bg-primary);
             border-right: 1px solid var(--alafia-border);
             z-index: 1000;
             box-shadow: var(--alafia-shadow);
+            width: 220px;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar.collapsed .alafia-brand {
+            padding: 1rem 0.5rem;
+        }
+
+        .sidebar.collapsed .alafia-brand img {
+            max-height: 40px !important;
+        }
+
+        .sidebar.collapsed .alafia-brand small,
+        .sidebar.collapsed .alafia-brand br {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 0.75rem;
+            margin: 0.125rem 0.5rem;
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .nav-link span {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+            font-size: 1.2rem;
+        }
+
+        .sidebar.collapsed .theme-toggle span {
+            display: none;
+        }
+
+        .sidebar.collapsed .theme-toggle {
+            justify-content: center;
+        }
+
+        .sidebar.collapsed hr {
+            margin: 1rem 0.5rem;
+        }
+
+        .sidebar-toggle {
+            position: absolute;
+            bottom: 20px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            background: var(--alafia-primary);
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.7rem;
+            z-index: 1001;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .sidebar-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .sidebar.collapsed .sidebar-toggle {
+            transform: rotate(180deg);
+        }
+
+        .sidebar.collapsed .sidebar-toggle:hover {
+            transform: rotate(180deg) scale(1.1);
+        }
+
+        .main-content-wrapper {
+            margin-left: 220px;
+            transition: margin-left 0.3s ease;
+            width: calc(100% - 220px);
+        }
+
+        .main-content-wrapper.expanded {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        @media (max-width: 767.98px) {
+            .sidebar {
+                width: 100%;
+                transform: translateX(-100%);
+            }
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            .sidebar.collapsed {
+                width: 100%;
+            }
+            .main-content-wrapper,
+            .main-content-wrapper.expanded {
+                margin-left: 0;
+                width: 100%;
+            }
+            .sidebar-toggle {
+                display: none;
+            }
         }
 
         .alafia-brand {
@@ -114,8 +401,10 @@
 
         .sidebar .nav-link i {
             width: 20px;
+            min-width: 20px;
             margin-right: 0.75rem;
             font-size: 1rem;
+            text-align: center;
         }
 
         .main-content {
@@ -173,7 +462,7 @@
         .metric-card.danger { border-left-color: var(--alafia-danger); }
 
         .metric-value {
-            font-size: 2rem;
+            font-size: 1.5rem;
             font-weight: 700;
             color: var(--alafia-dark);
             line-height: 1;
@@ -206,34 +495,40 @@
         .btn {
             border-radius: 8px;
             font-weight: 600;
-            font-size: 0.875rem;
-            padding: 0.6rem 1.2rem;
+            font-size: 0.75rem;
+            padding: 0.5rem 1rem;
             transition: all 0.2s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
         }
-
-        .btn-primary {
-            background: var(--alafia-gradient);
-            border: none;
-            color: white;
+        
+        .btn i {
+            font-size: 0.9rem;
+            margin-right: 0;
         }
-
-        .btn-primary:hover {
-            background: linear-gradient(135deg, var(--alafia-primary-dark) 0%, var(--alafia-success-dark) 100%);
-            transform: translateY(-1px);
-            box-shadow: var(--alafia-shadow-lg);
+        
+        /* Compact buttons for tight spaces */
+        .btn-sm {
+            padding: 0.35rem 0.7rem;
+            font-size: 0.7rem;
         }
-
-        .btn-outline-primary {
-            color: var(--alafia-primary);
-            border-color: var(--alafia-primary);
-            background: transparent;
+        
+        /* Ensure dashboard headers stay on one line */
+        .alafia-header h1,
+        .alafia-header h2 {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
         }
-
-        .btn-outline-primary:hover {
-            background: var(--alafia-gradient);
-            border-color: transparent;
-            color: white;
-            transform: translateY(-1px);
+        
+        .alafia-header h1 i,
+        .alafia-header h2 i {
+            font-size: 1.2em;
         }
 
         .table {
@@ -304,9 +599,710 @@
             font-size: 0.875rem;
             font-weight: 600;
         }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: var(--alafia-bg-tertiary);
+            border: 1px solid var(--alafia-border);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 1rem 0.75rem;
+            color: var(--alafia-text-primary);
+        }
+
+        .theme-toggle:hover {
+            background: var(--alafia-gradient);
+            color: white;
+            transform: translateX(2px);
+        }
+
+        .theme-toggle i {
+            font-size: 1.1rem;
+        }
+
+        /* Smooth transitions for theme changes */
+        *, *::before, *::after {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Dark mode specific adjustments */
+        [data-theme="dark"] .modal-content {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .modal-header {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-control:focus,
+        [data-theme="dark"] .form-select:focus {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Comprehensive Table Dark Mode Styling */
+        [data-theme="dark"] .table {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table > :not(caption) > * > * {
+            background-color: var(--alafia-bg-primary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table > tbody {
+            border-top-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table > thead {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table th,
+        [data-theme="dark"] .table td {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > * {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .table-hover > tbody > tr:hover > * {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-bordered {
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-bordered > :not(caption) > * {
+            border-width: 1px 0;
+        }
+
+        [data-theme="dark"] .table-bordered > :not(caption) > * > * {
+            border-width: 0 1px;
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-borderless > :not(caption) > * > * {
+            border-bottom-width: 0;
+        }
+
+        /* Table Header Variants */
+        [data-theme="dark"] .table-light {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-dark {
+            background-color: var(--alafia-bg-secondary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] thead.table-light th,
+        [data-theme="dark"] .table-light th {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Row Variants */
+        [data-theme="dark"] .table-primary {
+            background-color: rgba(27, 94, 150, 0.15);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-secondary {
+            background-color: rgba(100, 116, 139, 0.15);
+            border-color: var(--alafia-secondary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-success {
+            background-color: rgba(46, 139, 87, 0.15);
+            border-color: var(--alafia-success);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-danger {
+            background-color: rgba(220, 38, 38, 0.15);
+            border-color: var(--alafia-danger);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-warning {
+            background-color: rgba(255, 140, 0, 0.15);
+            border-color: var(--alafia-warning);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-info {
+            background-color: rgba(8, 145, 178, 0.15);
+            border-color: var(--alafia-info);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Table Active State */
+        [data-theme="dark"] .table-active {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Modern Table Comprehensive Styling */
+        [data-theme="dark"] .modern-table {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .modern-table thead {
+            background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+        }
+
+        [data-theme="dark"] .modern-table thead th {
+            color: white;
+            border-color: transparent;
+        }
+
+        [data-theme="dark"] .modern-table tbody tr {
+            border-bottom-color: var(--alafia-border);
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .modern-table tbody tr:hover {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .modern-table tbody td {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Responsive Wrapper */
+        [data-theme="dark"] .table-responsive {
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Caption */
+        [data-theme="dark"] caption {
+            color: var(--alafia-text-secondary);
+        }
+
+        /* Table Small */
+        [data-theme="dark"] .table-sm > :not(caption) > * > * {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .btn-close {
+            filter: invert(1);
+        }
+
+        [data-theme="dark"] .select2-container--bootstrap-5 .select2-selection {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .select2-dropdown {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .select2-results__option {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Comprehensive Dark Mode for All Components */
+        [data-theme="dark"] .card {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .card-header,
+        [data-theme="dark"] .card-footer {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alafia-header {
+            background-color: var(--alafia-bg-primary);
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .alafia-header h1,
+        [data-theme="dark"] .alafia-header h2 {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alert {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alert-info {
+            background-color: rgba(8, 145, 178, 0.15);
+            border-color: var(--alafia-info);
+            color: var(--alafia-info);
+        }
+
+        [data-theme="dark"] .alert-success {
+            background-color: rgba(46, 139, 87, 0.15);
+            border-color: var(--alafia-success);
+            color: var(--alafia-success);
+        }
+
+        [data-theme="dark"] .alert-warning {
+            background-color: rgba(255, 140, 0, 0.15);
+            border-color: var(--alafia-warning);
+            color: var(--alafia-warning);
+        }
+
+        [data-theme="dark"] .alert-danger {
+            background-color: rgba(220, 38, 38, 0.15);
+            border-color: var(--alafia-danger);
+            color: var(--alafia-danger);
+        }
+
+        [data-theme="dark"] .breadcrumb {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .breadcrumb-item,
+        [data-theme="dark"] .breadcrumb-item a {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .breadcrumb-item.active {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-link {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-link:hover {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .pagination .page-item.active .page-link {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-item.disabled .page-link {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-muted);
+        }
+
+        [data-theme="dark"] .dropdown-menu {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .dropdown-item {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .dropdown-item:hover,
+        [data-theme="dark"] .dropdown-item:focus {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .dropdown-divider {
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .nav-tabs {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link {
+            color: var(--alafia-text-secondary);
+            background-color: transparent;
+            border-color: transparent;
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link:hover {
+            border-color: var(--alafia-border);
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link.active {
+            color: var(--alafia-text-primary);
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border) var(--alafia-border) var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .list-group-item {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .list-group-item:hover {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .list-group-item.active {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .accordion-button {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .accordion-button:not(.collapsed) {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .accordion-item {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .accordion-body {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .progress {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .input-group-text {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] textarea,
+        [data-theme="dark"] input[type="text"],
+        [data-theme="dark"] input[type="email"],
+        [data-theme="dark"] input[type="password"],
+        [data-theme="dark"] input[type="number"],
+        [data-theme="dark"] input[type="date"],
+        [data-theme="dark"] input[type="time"],
+        [data-theme="dark"] input[type="datetime-local"],
+        [data-theme="dark"] input[type="tel"],
+        [data-theme="dark"] input[type="url"],
+        [data-theme="dark"] input[type="search"] {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] textarea:focus,
+        [data-theme="dark"] input:focus {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-check-input {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .form-check-input:checked {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] label,
+        [data-theme="dark"] .form-label {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-text {
+            color: var(--alafia-text-muted);
+        }
+
+        [data-theme="dark"] .border,
+        [data-theme="dark"] .border-top,
+        [data-theme="dark"] .border-bottom,
+        [data-theme="dark"] .border-start,
+        [data-theme="dark"] .border-end {
+            border-color: var(--alafia-border) !important;
+        }
+
+        [data-theme="dark"] hr {
+            border-color: var(--alafia-border);
+            opacity: 1;
+        }
+
+        [data-theme="dark"] .text-muted {
+            color: var(--alafia-text-muted) !important;
+        }
+
+        [data-theme="dark"] .bg-light {
+            background-color: var(--alafia-bg-tertiary) !important;
+        }
+
+        [data-theme="dark"] .bg-white {
+            background-color: var(--alafia-bg-primary) !important;
+        }
+
+        [data-theme="dark"] .metric-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .metric-value {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .metric-label {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .alafia-action-btn {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .stats-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .stats-value {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .stats-label {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .card-modern {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .section-title {
+            color: var(--alafia-text-primary);
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .category-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .table-wrapper {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .modern-table tbody td {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] small,
+        [data-theme="dark"] .small {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] strong,
+        [data-theme="dark"] .fw-bold {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] h1, [data-theme="dark"] h2, 
+        [data-theme="dark"] h3, [data-theme="dark"] h4, 
+        [data-theme="dark"] h5, [data-theme="dark"] h6 {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] p {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] a {
+            color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] a:hover {
+            color: var(--alafia-primary-dark);
+        }
+
+        [data-theme="dark"] .offcanvas {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .offcanvas-header {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .toast {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .toast-header {
+            background-color: var(--alafia-bg-tertiary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .popover {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .popover-header {
+            background-color: var(--alafia-bg-tertiary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .popover-body {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .tooltip-inner {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .navbar {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .navbar-brand,
+        [data-theme="dark"] .navbar-text {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .spinner-border,
+        [data-theme="dark"] .spinner-grow {
+            border-color: var(--alafia-text-muted);
+            border-right-color: transparent;
+        }
+
+        /* Dark mode for custom chart colors */
+        [data-theme="dark"] canvas {
+            filter: brightness(0.9);
+        }
+
+        /* Dark mode for images - slight dimming */
+        [data-theme="dark"] img {
+            opacity: 0.9;
+        }
+
+        [data-theme="dark"] .alafia-brand img {
+            opacity: 1;
+        }
+
+        /* Dark mode for code blocks if any */
+        [data-theme="dark"] code,
+        [data-theme="dark"] pre {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Dark mode scrollbars for webkit browsers */
+        [data-theme="dark"] ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-track {
+            background: var(--alafia-bg-secondary);
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb {
+            background: var(--alafia-bg-tertiary);
+            border-radius: 5px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+            background: var(--alafia-border);
+        }
+
+        /* Ensure buttons maintain their color schemes */
+        [data-theme="dark"] .btn-primary {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .btn-success {
+            background-color: var(--alafia-success);
+            border-color: var(--alafia-success);
+        }
+
+        [data-theme="dark"] .btn-danger {
+            background-color: var(--alafia-danger);
+            border-color: var(--alafia-danger);
+        }
+
+        [data-theme="dark"] .btn-warning {
+            background-color: var(--alafia-warning);
+            border-color: var(--alafia-warning);
+        }
+
+        [data-theme="dark"] .btn-info {
+            background-color: var(--alafia-info);
+            border-color: var(--alafia-info);
+        }
+
+        [data-theme="dark"] .btn-outline-primary {
+            color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .btn-outline-primary:hover {
+            background-color: var(--alafia-primary);
+            color: white;
+        }
+
+        [data-theme="dark"] .btn-outline-secondary {
+            color: var(--alafia-text-secondary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .btn-outline-secondary:hover {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
     </style>
-    <!-- Bootstrap JS (for modals) -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Bootstrap JS (for modals, local) -->
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     <script>
     function openModal(url) {
         fetch(url)
@@ -337,8 +1333,12 @@
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+            <nav id="sidebar" class="sidebar">
                 <div class="position-sticky pt-3">
+                    <!-- Sidebar Toggle Button -->
+                    <div class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle Sidebar">
+                        <i class="bi bi-chevron-left"></i>
+                    </div>
                     <div class="alafia-brand text-center">
                         {% if clinic_settings.logo %}
                             <img src="{{ clinic_settings.logo.url }}" alt="{{ clinic_settings.clinic_name }}" class="mb-3" style="max-height: 80px; max-width: 100%;"><br>
@@ -352,84 +1352,187 @@
                     </div>
                     
                     <ul class="nav flex-column">
+                        <!-- Dashboard -->
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'patients:dashboard' %}">
-                                <i class="bi bi-speedometer2"></i> Dashboard
+                            <a class="nav-link" href="{% url 'dashboard' %}">
+                                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
                             </a>
                         </li>
                         
-                        {% if user.role in 'admin,receptionist,nurse' %}
+                        <!-- Patients Module -->
+                        {% if user|has_app:'patients' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'patients:patient_list' %}">
-                                <i class="bi bi-people"></i> Patients
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'patients:patient_register' %}">
-                                <i class="bi bi-person-plus"></i> Register Patient
+                                <i class="bi bi-people"></i><span>Patients</span>
                             </a>
                         </li>
                         {% endif %}
                         
+                        <!-- Group Management Dashboard - Admin/Manager Only -->
+                        {% if user.role == 'admin' or user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:patient_group_dashboard_home' %}">
+                                <i class="bi bi-speedometer2"></i><span>Group Management</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- My Patients - Clinical Staff -->
+                        {% if user.role == 'doctor' or user.role == 'physiotherapist' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:physiotherapist_patients' %}">
+                                <i class="bi bi-person-heart"></i><span>My Patients</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role == 'nutritionist' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'patients:nutritionist_patients' %}">
+                                <i class="bi bi-person-heart"></i><span>My Patients</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Appointments Module -->
+                        {% if user|has_app:'appointments' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'appointments:appointment_list' %}">
-                                <i class="bi bi-calendar-check"></i> Appointments
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'appointments:calendar_view' %}">
-                                <i class="bi bi-calendar3"></i> Calendar Schedule
-                            </a>
-                        </li>
-                        
-                        {% if user.role in 'admin,receptionist' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'appointments:appointment_create' %}">
-                                <i class="bi bi-calendar-plus"></i> Schedule Appointment
+                                <i class="bi bi-calendar-check"></i><span>Appointments</span>
                             </a>
                         </li>
                         {% endif %}
                         
-                        {% if user.role in 'admin,billing,receptionist,nurse' %}
+                        <!-- Service Management - Admin/Manager Only -->
+                        {% if user.role == 'admin' or user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'appointments:service_list' %}">
+                                <i class="bi bi-grid-3x3-gap"></i><span>Services</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Medical Records Module -->
+                        {% if user|has_app:'medical_records' %}
+                        <!-- <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-folder-fill"></i><span>Medical Records</span>
+                            </a>
+                        </li> -->
+                        {% endif %}
+                        
+                        <!-- Laboratory Module -->
+                        {% if user|has_app:'laboratory' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'laboratory:dashboard' %}">
+                                <i class="bi bi-droplet-half"></i><span>Laboratory</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Pharmacy Module -->
+                        {% if user|has_app:'pharmacy' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pharmacy:inventory_dashboard' %}">
+                                <i class="bi bi-capsule"></i><span>Pharmacy</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Pharmacy Sales -->
+                        {% if user|has_app:'pharmacy' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'pharmacy:sales_dashboard' %}">
+                                <i class="bi bi-cart-check"></i><span>Sales</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Billing Module -->
+                        {% if user|has_app:'billing' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'billing:billing_dashboard' %}">
-                                <i class="bi bi-credit-card"></i> Billing
+                                <i class="bi bi-credit-card"></i><span>Billing</span>
                             </a>
                         </li>
+                        {% endif %}
+                        
+                        <!-- Invoices -->
+                        {% if user|has_app:'billing' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'billing:invoice_list' %}">
-                                <i class="bi bi-receipt"></i> Invoices
+                                <i class="bi bi-receipt"></i><span>Invoices</span>
                             </a>
                         </li>
+                        {% endif %}
+                        
+                        <!-- Group Invoices -->
+                        {% if user|has_app:'billing' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'billing:group_invoice_list' %}">
+                                <i class="bi bi-receipt-cutoff"></i><span>Group Invoices</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Payments -->
+                        {% if user|has_app:'billing' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'billing:payment_list' %}">
-                                <i class="bi bi-cash-stack"></i> Payments
+                                <i class="bi bi-cash-stack"></i><span>Payments</span>
                             </a>
                         </li>
                         {% endif %}
                         
-                        {% if user.role in 'admin,doctor,nutritionist' %}
+                        <!-- Budget & Expenses Module -->
+                        {% if user|has_app:'budget' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'budget:dashboard' %}">
+                                <i class="bi bi-wallet2"></i><span>Budget & Expenses</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Staff Management Module -->
+                        {% if user|has_app:'staff_management' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'staff_management:dashboard' %}">
+                                <i class="bi bi-person-badge"></i><span>Staff Management</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Reports Module -->
+                        {% if user|has_app:'reports' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'reports:reports_dashboard' %}">
-                                <i class="bi bi-graph-up"></i> Reports
+                                <i class="bi bi-graph-up"></i><span>Reports</span>
                             </a>
                         </li>
                         {% endif %}
                         
-                        {% if user.role == 'admin' or user.is_superuser %}
+                        <!-- Clinic Settings - Admin/Manager Only -->
+                        {% if is_admin_or_manager %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'clinic_settings:settings' %}">
-                                <i class="bi bi-gear"></i> Clinic Settings
+                                <i class="bi bi-gear"></i><span>Clinic Settings</span>
                             </a>
                         </li>
                         {% endif %}
                         
                         <hr>
                         
+                        <!-- Theme Toggle -->
+                        <li class="nav-item">
+                            <div class="theme-toggle" onclick="toggleTheme()" role="button" tabindex="0">
+                                <i class="bi bi-moon-stars-fill" id="theme-icon"></i>
+                                <span id="theme-text">Dark Mode</span>
+                            </div>
+                        </li>
+                        
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'accounts:logout' %}">
-                                <i class="bi bi-box-arrow-right"></i> Logout
+                                <i class="bi bi-box-arrow-right"></i><span>Logout</span>
                             </a>
                         </li>
                     </ul>
@@ -437,7 +1540,7 @@
             </nav>
 
             <!-- Main content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <main id="main-content" class="main-content-wrapper px-md-4 main-content">
                 <!-- Top navbar -->
                 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
                     <h1 class="h2">{% block page_title %}Dashboard{% endblock %}</h1>
@@ -462,8 +1565,276 @@
         </div>
     </div>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Include all modals -->
+    {% include 'modals/all_modals.html' %}
+    
+    <!-- Bootstrap JS (local) -->
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <!-- jQuery (required for Select2) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <!-- Select2 JS for searchable dropdowns -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <!-- Initialize Bootstrap Dropdowns -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all dropdowns
+            var dropdownElementList = [].slice.call(document.querySelectorAll('[data-bs-toggle="dropdown"]'));
+            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+                return new bootstrap.Dropdown(dropdownToggleEl);
+            });
+        });
+    </script>
+    
+    <!-- Modal Forms Library -->
+    <script src="{% static 'js/modal-forms.js' %}"></script>
+    <script src="{% static 'js/table-rows-per-page.js' %}"></script>
+    
+    <!-- Select2 Initialization for Searchable Dropdowns -->
+    <script>
+        $(document).ready(function() {
+            // Initialize Select2 for all select elements in modals
+            function initializeSelect2() {
+                // Initialize for modal select elements
+                $('.modal select').not('.select2-hidden-accessible').each(function() {
+                    $(this).select2({
+                        theme: 'bootstrap-5',
+                        width: '100%',
+                        placeholder: $(this).data('placeholder') || 'Select an option',
+                        allowClear: true,
+                        dropdownParent: $(this).closest('.modal')
+                    });
+                });
+            }
+            
+            // Initialize on page load
+            initializeSelect2();
+            
+            // Re-initialize when modals are shown (for dynamic content)
+            $('.modal').on('shown.bs.modal', function() {
+                initializeSelect2();
+            });
+            
+            // Destroy Select2 when modal is hidden to prevent memory leaks
+            $('.modal').on('hidden.bs.modal', function() {
+                $(this).find('select.select2-hidden-accessible').each(function() {
+                    $(this).select2('destroy');
+                });
+            });
+            
+            // Set custom placeholders for specific fields
+            $('#appointment_patient_select, #appointment_update_patient_select').attr('data-placeholder', 'Search patient by name or ID...');
+            $('#appointment_service_select, #appointment_update_service_select').attr('data-placeholder', 'Search service...');
+            $('#appointment_provider_select, #appointment_update_provider_select').attr('data-placeholder', 'Search provider...');
+            $('#payment_patient_select').attr('data-placeholder', 'Search patient...');
+        });
+    </script>
+    
+    <!-- Access Control and Permission Checking -->
+    <script>
+        // User permissions from Django context
+        const userRole = '{{ user.role|default:"" }}';
+        const userApps = JSON.parse('{{ user_apps|default:"[]"|escapejs }}');
+        const isAuthenticated = {% if user.is_authenticated %}true{% else %}false{% endif %};
+        
+        // Check if user has access to an app
+        function hasAppAccess(appName) {
+            if (!isAuthenticated) return false;
+            if (userRole === 'admin') return true;
+            return userApps.includes(appName) || userApps.includes('all');
+        }
+        
+        // Show access denied modal
+        function showAccessDeniedModal(appName, message) {
+            // Create modal if it doesn't exist
+            if (!document.getElementById('accessDeniedModal')) {
+                const modalHTML = `
+                    <div class="modal fade" id="accessDeniedModal" tabindex="-1" aria-labelledby="accessDeniedModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title" id="accessDeniedModalLabel">
+                                        <i class="bi bi-shield-exclamation"></i> Access Restricted
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="text-center mb-3">
+                                        <i class="bi bi-lock-fill text-danger" style="font-size: 3rem;"></i>
+                                    </div>
+                                    <p class="text-center mb-3" id="accessDeniedMessage">
+                                        You do not have permission to access this feature.
+                                    </p>
+                                    <div class="alert alert-warning">
+                                        <strong>Your Role:</strong> {{ user.get_role_display }}<br>
+                                        <strong>Requested Module:</strong> <span id="requestedModule"></span>
+                                    </div>
+                                    <p class="text-muted small">
+                                        If you believe you should have access to this feature, please contact your system administrator.
+                                    </p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <a href="{% url 'dashboard' %}" class="btn btn-primary">Go to Dashboard</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+            }
+            
+            // Update modal content
+            document.getElementById('accessDeniedMessage').textContent = 
+                message || `You do not have permission to access ${appName.replace('_', ' ').charAt(0).toUpperCase() + appName.slice(1)}.`;
+            document.getElementById('requestedModule').textContent = 
+                appName.replace('_', ' ').charAt(0).toUpperCase() + appName.slice(1);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('accessDeniedModal'));
+            modal.show();
+        }
+        
+        // Intercept clicks on restricted links
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add data attributes to links based on their URLs
+            const linkMappings = {
+                '/patients/': 'patients',
+                '/appointments/': 'appointments',
+                '/billing/': 'billing',
+                '/laboratory/': 'laboratory',
+                '/pharmacy/': 'pharmacy',
+                '/medical-records/': 'medical_records',
+                '/reports/': 'reports',
+                '/staff/': 'staff_management',
+                '/budget/': 'budget',
+                '/settings/': 'clinic_settings',
+            };
+            
+            // Check all links on the page
+            document.querySelectorAll('a[href]').forEach(link => {
+                const href = link.getAttribute('href');
+                for (const [urlPart, appName] of Object.entries(linkMappings)) {
+                    if (href && href.includes(urlPart)) {
+                        link.setAttribute('data-app', appName);
+                        
+                        // Add click handler for restricted links
+                        if (!hasAppAccess(appName)) {
+                            link.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                showAccessDeniedModal(appName);
+                            });
+                            
+                            // Add visual indicator for restricted links
+                            link.style.opacity = '0.6';
+                            link.style.cursor = 'not-allowed';
+                            link.title = 'Access Restricted';
+                        }
+                        break;
+                    }
+                }
+            });
+        });
+    </script>
+    
+    <!-- Theme Toggle Script -->
+    <script>
+        // Theme management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeUI(newTheme);
+        }
+
+        function updateThemeUI(theme) {
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            
+            if (theme === 'dark') {
+                icon.className = 'bi bi-sun-fill';
+                text.textContent = 'Light Mode';
+            } else {
+                icon.className = 'bi bi-moon-stars-fill';
+                text.textContent = 'Dark Mode';
+            }
+        }
+
+        // Initialize theme on page load
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeUI(savedTheme);
+        })();
+
+        // Allow keyboard activation
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.querySelector('.theme-toggle');
+            if (themeToggle) {
+                themeToggle.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleTheme();
+                    }
+                });
+            }
+            
+            // Ensure minimum 5 rows in all tables
+            document.querySelectorAll('table.table tbody').forEach(function(tbody) {
+                const rows = tbody.querySelectorAll('tr:not(.empty-row)');
+                const minRows = 5;
+                const currentRows = rows.length;
+                
+                if (currentRows > 0 && currentRows < minRows) {
+                    const colCount = rows[0].querySelectorAll('td, th').length;
+                    const rowsToAdd = minRows - currentRows;
+                    
+                    for (let i = 0; i < rowsToAdd; i++) {
+                        const emptyRow = document.createElement('tr');
+                        emptyRow.className = 'empty-row';
+                        for (let j = 0; j < colCount; j++) {
+                            const emptyCell = document.createElement('td');
+                            emptyCell.innerHTML = '&nbsp;';
+                            emptyRow.appendChild(emptyCell);
+                        }
+                        tbody.appendChild(emptyRow);
+                    }
+                }
+            });
+        });
+    </script>
+    
+    <!-- Sidebar Toggle Script -->
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // Save state to localStorage
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+        }
+        
+        // Initialize sidebar state on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true') {
+                const sidebar = document.getElementById('sidebar');
+                const mainContent = document.getElementById('main-content');
+                if (sidebar && mainContent) {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                }
+            }
+        });
+    </script>
+    
     <!-- Custom JS -->
     {% block extra_js %}{% endblock %}
 </body>

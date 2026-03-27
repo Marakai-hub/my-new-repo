@@ -331,10 +331,7 @@
             <div class="group-invoice-meta">
                 <span class="group-invoice-meta-item">
                     <i class="bi bi-people"></i>
-                    <strong>Group:</strong>
-                    <a href="{% url 'patients:patient_group_detail' invoice.patient_group.pk %}" style="color:#1B5E96; text-decoration:none; font-weight:600;">
-                        {{ invoice.patient_group.name }}
-                    </a>
+                    <strong>Group:</strong> {{ invoice.patient_group.name }}
                 </span>
                 <span class="group-invoice-meta-item">
                     <i class="bi bi-calendar3"></i>
@@ -422,11 +419,7 @@
                 </div>
                 <div class="info-item">
                     <span class="info-item-label">Patient Group</span>
-                    <span class="info-item-value">
-                        <a href="{% url 'patients:patient_group_detail' invoice.patient_group.pk %}" style="color:#1B5E96; text-decoration:none; font-weight:600;">
-                            {{ invoice.patient_group.name }}
-                        </a>
-                    </span>
+                    <span class="info-item-value">{{ invoice.patient_group.name }}</span>
                 </div>
                 <div class="info-item">
                     <span class="info-item-label">Issue Date</span>

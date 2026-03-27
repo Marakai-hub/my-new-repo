@@ -1,11 +1,7 @@
-from datetime import date
-
 from django import forms
 from .models import Patient, PatientGroup, VitalSigns, LabTest, Triage, Assessment, TriageAssessment
 
 class PatientForm(forms.ModelForm):
-    age = forms.IntegerField(required=False, min_value=0, max_value=150)
-
     class Meta:
         model = Patient
         fields = [
@@ -54,11 +50,6 @@ class PatientForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['patient_group'].queryset = PatientGroup.objects.filter(is_active=True)
         self.fields['patient_group'].empty_label = "No Group (Default Pricing)"
-        self.fields['age'].widget.attrs.update({'class': 'form-control', 'min': '0', 'max': '150'})
-        if self.instance and self.instance.pk and self.instance.date_of_birth:
-            age = self.instance.get_age()
-            if isinstance(age, int):
-                self.fields['age'].initial = age
 
     def _clean_phone_value(self, value):
         import re
@@ -71,23 +62,6 @@ class PatientForm(forms.ModelForm):
 
     def clean_emergency_contact_phone(self):
         return self._clean_phone_value(self.cleaned_data.get('emergency_contact_phone', ''))
-
-    def clean(self):
-        cleaned_data = super().clean()
-        dob = cleaned_data.get('date_of_birth')
-        age = cleaned_data.get('age')
-
-        if age is not None:
-            today = date.today()
-            derived_dob = date(today.year - age, today.month, today.day)
-            if dob is None:
-                cleaned_data['date_of_birth'] = derived_dob
-            else:
-                calculated_age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-                if calculated_age != age:
-                    cleaned_data['date_of_birth'] = derived_dob
-
-        return cleaned_data
 
 class VisitingPatientForm(forms.ModelForm):
     class Meta:

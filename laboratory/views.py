@@ -1198,9 +1198,6 @@ def test_report(request, pk):
 		param_cats = set(item['param'].category.id for item in profile_parameters if item['param'].category)
 		has_multiple_param_cats = len(param_cats) >= 1
 
-		# Count only params that have recorded results (used for page-break logic in template)
-		param_count = sum(1 for item in profile_parameters if item['pr'] and item['pr'].result_value)
-
 		group_counter += 1
 		cat = lr.test.category
 		cat_display = lr.test.category.name if lr.test.category else 'Other'
@@ -1218,7 +1215,6 @@ def test_report(request, pk):
 			'profile_parameters': profile_parameters,
 			'group_id': group_counter,
 			'has_multiple_param_cats': has_multiple_param_cats,
-			'param_count': param_count,
 		})
 		all_profile_parameters.extend(profile_parameters)
 

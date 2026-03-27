@@ -40,13 +40,7 @@
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label class="form-label">Date of Birth</label>
-                                <input type="date" class="form-control" id="update_patient_dob" name="date_of_birth" value="{{ patient.date_of_birth|date:'Y-m-d' }}">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="mb-3">
-                                <label class="form-label">Age</label>
-                                <input type="number" class="form-control" id="update_patient_age" name="age" min="0" max="150" value="{% if patient.date_of_birth %}{{ patient.get_age }}{% endif %}" placeholder="Enter age">
+                                <input type="date" class="form-control" name="date_of_birth" value="{{ patient.date_of_birth|date:'Y-m-d' }}">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -60,7 +54,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-12">
+                        <div class="col-md-4">
                             <div class="mb-3">
                                 <label class="form-label">Phone</label>
                                 <input type="tel" class="form-control" name="phone" value="{{ patient.phone }}" placeholder="+1234567890">
@@ -333,48 +327,6 @@
 <script>
 // Handle patient information update
 document.addEventListener('DOMContentLoaded', function() {
-    const dobInput = document.getElementById('update_patient_dob');
-    const ageInput = document.getElementById('update_patient_age');
-
-    function calculateAgeFromDob(dobValue) {
-        if (!dobValue) {
-            return '';
-        }
-        const today = new Date();
-        const dob = new Date(dobValue);
-        let age = today.getFullYear() - dob.getFullYear();
-        const monthDiff = today.getMonth() - dob.getMonth();
-        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-            age--;
-        }
-        return age >= 0 ? age : '';
-    }
-
-    function calculateDobFromAge(ageValue) {
-        if (ageValue === '' || ageValue === null || ageValue === undefined) {
-            return '';
-        }
-        const today = new Date();
-        const dob = new Date(today.getFullYear() - Number(ageValue), today.getMonth(), today.getDate());
-        const year = dob.getFullYear();
-        const month = String(dob.getMonth() + 1).padStart(2, '0');
-        const day = String(dob.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    }
-
-    if (dobInput && ageInput) {
-        dobInput.addEventListener('change', function() {
-            ageInput.value = calculateAgeFromDob(this.value);
-        });
-
-        ageInput.addEventListener('input', function() {
-            if (this.value === '') {
-                return;
-            }
-            dobInput.value = calculateDobFromAge(this.value);
-        });
-    }
-
     const savePatientButton = document.getElementById('savePatientInfo');
     if (savePatientButton) {
         savePatientButton.addEventListener('click', function() {

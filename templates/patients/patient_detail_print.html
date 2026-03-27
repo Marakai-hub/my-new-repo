@@ -30,6 +30,15 @@
                 <div class="document-date">Generated: {% now "F j, Y g:i A" %}</div>
             </div>
         </div>
+
+        <div class="heartbeat-line">
+            <svg viewBox="0 0 680 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="0" y1="12" x2="290" y2="12" stroke="#8B0000" stroke-width="2"/>
+                <polyline points="290,12 300,12 308,2 316,22 324,6 332,18 340,12 350,12" fill="none" stroke="#8B0000" stroke-width="2"/>
+                <line x1="350" y1="12" x2="668" y2="12" stroke="#8B0000" stroke-width="2"/>
+                <circle cx="672" cy="12" r="6" fill="#8B0000"/>
+            </svg>
+        </div>
         
         <!-- Patient & Medical Details Header -->
         <div class="patient-details-header">
@@ -294,11 +303,11 @@
 
     /* Professional Medical Document Header */
     .medical-document-header {
-        background: linear-gradient(135deg, #1B5E96 0%, #2563eb 100%);
-        color: white;
-        padding: 20px;
-        margin-bottom: 25px;
-        border-radius: 8px;
+        background: #fff;
+        color: #333;
+        padding: 12px 15px 0 15px;
+        margin-bottom: 20px;
+        border-radius: 0;
     }
 
     .clinic-header-section {
@@ -310,28 +319,33 @@
     .clinic-info-left {
         display: flex;
         align-items: center;
-        gap: 15px;
+        gap: 12px;
     }
 
     .clinic-logo-print {
-        max-height: 50px;
-        max-width: 120px;
+        width: 90px;
+        height: 90px;
+        max-height: 90px;
+        max-width: 90px;
         background: white;
-        padding: 5px;
-        border-radius: 4px;
+        padding: 4px;
+        border-radius: 50%;
+        border: 3px solid #8B0000;
     }
 
     .clinic-name-print {
-        font-size: 20px;
+        font-size: 15pt;
         font-weight: 700;
         margin-bottom: 5px;
-        color: white;
+        color: #0099CC;
+        white-space: nowrap;
     }
 
     .clinic-address-print {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.9);
+        font-size: 8.5pt;
+        color: #333;
         line-height: 1.4;
+        white-space: nowrap;
     }
 
     .document-title-section {
@@ -342,14 +356,27 @@
         font-size: 14px !important;
         font-weight: 200 !important;
         margin: 0 0 8px 0;
-        color: white;
+        color: #333;
         /* letter-spacing: 1px; */
     }
 
     .document-id, .document-date {
         font-size: 11px;
-        color: rgba(255, 255, 255, 0.8);
+        color: #555;
         margin-bottom: 3px;
+    }
+
+    .heartbeat-line {
+        width: 100%;
+        height: 24px;
+        position: relative;
+        z-index: 5;
+    }
+
+    .heartbeat-line svg {
+        width: 100%;
+        height: 24px;
+        display: block;
     }
 
     /* Patient Details Header - Compact Style */

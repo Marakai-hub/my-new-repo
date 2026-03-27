@@ -65,8 +65,3 @@ coverage.xml
 .mypy_cache/
 .dmypy.json
 dmypy.json
-
-# Credentials / secrets
-firebase-credentials.json
-service-account*.json
-*credentials*.json

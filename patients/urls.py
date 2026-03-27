@@ -23,7 +23,6 @@ urlpatterns = [
     path('groups/<int:group_id>/update/', group_views.patient_group_update, name='patient_group_update'),
     path('groups/<int:group_id>/delete/', group_views.patient_group_delete, name='patient_group_delete'),
     path('groups/<int:group_id>/patients/', group_views.group_patients_list, name='group_patients_list'),
-    path('groups/<int:group_id>/detail/', group_views.patient_group_detail, name='patient_group_detail'),
     path('groups/assign-patient/', group_views.assign_patient_to_group, name='assign_patient_to_group'),
     
     # Service Price Group Management

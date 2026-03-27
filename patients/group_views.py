@@ -5,9 +5,8 @@ from django.http import JsonResponse
 from django.db.models import Q, Count
 from accounts.permissions import admin_or_manager_required
 from .models import Patient, PatientGroup
-from billing.models import ServicePriceGroup, Invoice, GroupInvoice
+from billing.models import ServicePriceGroup
 from appointments.models import Service
-from clinic_settings.models import ClinicSettings
 
 
 @login_required
@@ -24,7 +23,6 @@ def patient_group_list(request):
     context = {
         'groups': groups,
         'all_patients': all_patients,
-        'group_categories': PatientGroup.CATEGORY_CHOICES,
     }
     return render(request, 'patients/patient_group_list.html', context)
 
@@ -37,39 +35,26 @@ def patient_group_create(request):
         name = request.POST.get('name', '').strip()
         description = request.POST.get('description', '').strip()
         is_active = request.POST.get('is_active') == 'on'
-        category = request.POST.get('category', 'other')
-        contact_name = request.POST.get('contact_name', '').strip()
-        contact_email = request.POST.get('contact_email', '').strip()
-        contact_phone = request.POST.get('contact_phone', '').strip()
-        contact_address = request.POST.get('contact_address', '').strip()
-
+        
         if not name:
             return JsonResponse({
                 'success': False,
                 'message': 'Group name is required.'
             }, status=400)
-
-        if category not in dict(PatientGroup.CATEGORY_CHOICES):
-            category = 'other'
-
+        
         # Check if group with same name exists
         if PatientGroup.objects.filter(name__iexact=name).exists():
             return JsonResponse({
                 'success': False,
                 'message': f'A group with the name "{name}" already exists.'
             }, status=400)
-
+        
         group = PatientGroup.objects.create(
             name=name,
             description=description,
-            category=category,
-            contact_name=contact_name,
-            contact_email=contact_email,
-            contact_phone=contact_phone,
-            contact_address=contact_address,
             is_active=is_active
         )
-
+        
         return JsonResponse({
             'success': True,
             'message': f'Patient group "{group.name}" created successfully!',
@@ -78,11 +63,6 @@ def patient_group_create(request):
                 'name': group.name,
                 'description': group.description,
                 'is_active': group.is_active,
-                'category': group.category,
-                'contact_name': group.contact_name,
-                'contact_email': group.contact_email,
-                'contact_phone': group.contact_phone,
-                'contact_address': group.contact_address,
             }
         })
     
@@ -94,43 +74,30 @@ def patient_group_create(request):
 def patient_group_update(request, group_id):
     """Update an existing patient group via AJAX"""
     group = get_object_or_404(PatientGroup, pk=group_id)
-
+    
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         description = request.POST.get('description', '').strip()
         is_active = request.POST.get('is_active') == 'on'
-        category = request.POST.get('category', 'other')
-        contact_name = request.POST.get('contact_name', '').strip()
-        contact_email = request.POST.get('contact_email', '').strip()
-        contact_phone = request.POST.get('contact_phone', '').strip()
-        contact_address = request.POST.get('contact_address', '').strip()
-
+        
         if not name:
             return JsonResponse({
                 'success': False,
                 'message': 'Group name is required.'
             }, status=400)
-
-        if category not in dict(PatientGroup.CATEGORY_CHOICES):
-            category = 'other'
-
+        
         # Check if another group with same name exists
         if PatientGroup.objects.filter(name__iexact=name).exclude(pk=group_id).exists():
             return JsonResponse({
                 'success': False,
                 'message': f'A group with the name "{name}" already exists.'
             }, status=400)
-
+        
         group.name = name
         group.description = description
         group.is_active = is_active
-        group.category = category
-        group.contact_name = contact_name
-        group.contact_email = contact_email
-        group.contact_phone = contact_phone
-        group.contact_address = contact_address
         group.save()
-
+        
         return JsonResponse({
             'success': True,
             'message': f'Patient group "{group.name}" updated successfully!',
@@ -139,11 +106,6 @@ def patient_group_update(request, group_id):
                 'name': group.name,
                 'description': group.description,
                 'is_active': group.is_active,
-                'category': group.category,
-                'contact_name': group.contact_name,
-                'contact_email': group.contact_email,
-                'contact_phone': group.contact_phone,
-                'contact_address': group.contact_address,
             }
         })
     
@@ -181,7 +143,7 @@ def patient_group_delete(request, group_id):
 def patient_group_get(request, group_id):
     """Get patient group details via AJAX"""
     group = get_object_or_404(PatientGroup, pk=group_id)
-
+    
     return JsonResponse({
         'success': True,
         'group': {
@@ -189,11 +151,6 @@ def patient_group_get(request, group_id):
             'name': group.name,
             'description': group.description,
             'is_active': group.is_active,
-            'category': group.category,
-            'contact_name': group.contact_name,
-            'contact_email': group.contact_email,
-            'contact_phone': group.contact_phone,
-            'contact_address': group.contact_address,
         }
     })
 
@@ -401,60 +358,3 @@ def group_patients_list(request, group_id):
             'name': group.name
         }
     })
-
-
-@login_required
-@admin_or_manager_required
-def patient_group_detail(request, group_id):
-    """Render a single patient group using the patient detail layout"""
-    group = get_object_or_404(PatientGroup, pk=group_id)
-    patients = group.patients.select_related('patient_group').order_by('first_name', 'last_name')
-    clinic_settings = ClinicSettings.objects.first()
-
-    total_patients = patients.count()
-    active_patients = patients.filter(is_active=True).count()
-    inactive_patients = total_patients - active_patients
-
-    patient_groups = PatientGroup.objects.filter(is_active=True).order_by('name')
-
-    # Get invoices for patients in this group
-    invoices = Invoice.objects.filter(patient__in=patients).select_related('patient').order_by('-issue_date')
-
-    # Get group invoices for this group
-    group_invoices = GroupInvoice.objects.filter(patient_group=group).order_by('-issue_date')
-    latest_group_invoice = group_invoices.first()
-
-    group_contact = None
-    if latest_group_invoice and (
-        latest_group_invoice.billing_contact_name
-        or latest_group_invoice.billing_contact_email
-        or latest_group_invoice.billing_contact_phone
-        or latest_group_invoice.billing_address
-    ):
-        group_contact = {
-            'name': latest_group_invoice.billing_contact_name,
-            'email': latest_group_invoice.billing_contact_email,
-            'phone': latest_group_invoice.billing_contact_phone,
-            'address': latest_group_invoice.billing_address,
-        }
-    elif clinic_settings:
-        group_contact = {
-            'name': clinic_settings.clinic_name,
-            'email': getattr(clinic_settings, 'email', ''),
-            'phone': getattr(clinic_settings, 'phone', ''),
-            'address': getattr(clinic_settings, 'address', ''),
-        }
-
-    context = {
-        'group': group,
-        'patients': patients,
-        'invoices': invoices,
-        'group_invoices': group_invoices,
-        'group_contact': group_contact,
-        'total_patients': total_patients,
-        'active_patients': active_patients,
-        'inactive_patients': inactive_patients,
-        'clinic_settings': clinic_settings,
-        'patient_groups': patient_groups,
-    }
-    return render(request, 'patients/patient_group_detail.html', context)

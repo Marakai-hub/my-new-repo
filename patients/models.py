@@ -16,6 +16,9 @@ class PatientGroup(models.Model):
     def __str__(self):
         return self.name
 
+    def get_is_active_display(self):
+        return 'Active' if self.is_active else 'Inactive'
+
     class Meta:
         ordering = ['name']
         verbose_name = 'Patient Group'

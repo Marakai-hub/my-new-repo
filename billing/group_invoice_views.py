@@ -373,6 +373,29 @@ def group_invoice_add_payment(request, pk):
 
 @login_required
 @app_access_required('billing')
+def group_payment_receipt(request, pk):
+    """Print receipt for a group invoice payment"""
+    from billing.models import GroupPayment
+    payment = get_object_or_404(GroupPayment.objects.select_related('group_invoice__patient_group', 'processed_by'), pk=pk)
+
+    from clinic_settings.models import ClinicSettings
+    try:
+        clinic_settings = ClinicSettings.objects.first()
+    except Exception:
+        clinic_settings = None
+
+    context = {
+        'payment': payment,
+        'clinic_settings': clinic_settings,
+        'qr_code': None,
+        'cloud_url': payment.receipt_pdf_url,
+        'gdrive_url': payment.gdrive_pdf_url,
+    }
+    return render(request, 'billing/payment_receipt.html', context)
+
+
+@login_required
+@app_access_required('billing')
 def group_invoice_print(request, pk):
     """Print view for group invoice"""
     invoice = get_object_or_404(

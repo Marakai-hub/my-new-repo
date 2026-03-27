@@ -541,6 +541,7 @@
                     <th>Method</th>
                     <th>Reference</th>
                     <th>Status</th>
+                    <th style="text-align:center;">Receipt</th>
                 </tr>
             </thead>
             <tbody>
@@ -555,6 +556,12 @@
                         <span class="group-invoice-badge badge-{% if payment.status == 'completed' %}paid{% else %}draft{% endif %}">
                             {{ payment.get_status_display }}
                         </span>
+                    </td>
+                    <td style="text-align:center;">
+                        <a href="{% url 'billing:group_payment_receipt' payment.pk %}" target="_blank"
+                           class="btn-action btn-secondary-action" style="padding:3px 10px;font-size:12px;" title="Print Receipt">
+                            <i class="bi bi-printer"></i> Print
+                        </a>
                     </td>
                 </tr>
                 {% endfor %}

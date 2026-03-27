@@ -117,7 +117,8 @@
                             <thead>
                                 <tr>
                                     <th style="width: 25%;">Group Name</th>
-                                    <th style="width: 35%;">Description</th>
+                                    <th style="width: 20%;">Category</th>
+                                    <th style="width: 30%;">Description</th>
                                     <th style="width: 12%;">Patients</th>
                                     <th style="width: 10%;">Status</th>
                                     <th style="width: 13%;">Created</th>
@@ -129,9 +130,18 @@
                                 <tr class="group-row" data-name="{{ group.name|lower }}" data-status="{% if group.is_active %}active{% else %}inactive{% endif %}">
                                     <td class="group-name-cell">{{ group.name }}</td>
                                     <td>
+                                        <span class="badge bg-light text-dark border">{{ group.get_category_display }}</span>
+                                    </td>
+                                    <td>
                                         <small class="text-muted">
                                             {{ group.description|default:"No description"|truncatewords:10 }}
                                         </small>
+                                        {% if group.contact_phone or group.contact_email %}
+                                        <div class="text-muted" style="font-size: 0.8rem;">
+                                            {% if group.contact_phone %}<i class="bi bi-telephone me-1"></i>{{ group.contact_phone }}{% endif %}
+                                            {% if group.contact_email %}<br><i class="bi bi-envelope me-1"></i>{{ group.contact_email }}{% endif %}
+                                        </div>
+                                        {% endif %}
                                     </td>
                                     <td>
                                         <span class="stat-badge">
@@ -151,6 +161,9 @@
                                     </td>
                                     <td>
                                         <div class="btn-group" role="group">
+                                            <a href="{% url 'patients:patient_group_detail' group.pk %}" class="btn btn-sm btn-outline-info action-btn" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
                                             <button type="button" class="btn btn-sm btn-outline-primary action-btn" 
                                                     onclick="viewGroupPatients({{ group.id }}, '{{ group.name }}')"
                                                     title="View Patients">
@@ -203,8 +216,36 @@
                         <input type="text" class="form-control" id="create_name" name="name" required placeholder="e.g., Corporate, VIP, Insurance">
                     </div>
                     <div class="mb-3">
+                        <label for="create_category" class="form-label">Category</label>
+                        <select class="form-select" id="create_category" name="category">
+                            {% for value, label in group_categories %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label for="create_description" class="form-label">Description</label>
                         <textarea class="form-control" id="create_description" name="description" rows="3" placeholder="Optional description of this group"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="create_contact_name" class="form-label">Contact Name</label>
+                            <input type="text" class="form-control" id="create_contact_name" name="contact_name" placeholder="Billing or HR contact">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="create_contact_phone" class="form-label">Contact Phone</label>
+                            <input type="text" class="form-control" id="create_contact_phone" name="contact_phone" placeholder="+256...">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="create_contact_email" class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" id="create_contact_email" name="contact_email" placeholder="contact@example.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="create_contact_address" class="form-label">Contact Address</label>
+                            <textarea class="form-control" id="create_contact_address" name="contact_address" rows="2" placeholder="Physical address"></textarea>
+                        </div>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="create_is_active" name="is_active" checked>
@@ -243,8 +284,36 @@
                         <input type="text" class="form-control" id="edit_name" name="name" required>
                     </div>
                     <div class="mb-3">
+                        <label for="edit_category" class="form-label">Category</label>
+                        <select class="form-select" id="edit_category" name="category">
+                            {% for value, label in group_categories %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label for="edit_description" class="form-label">Description</label>
                         <textarea class="form-control" id="edit_description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_contact_name" class="form-label">Contact Name</label>
+                            <input type="text" class="form-control" id="edit_contact_name" name="contact_name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_contact_phone" class="form-label">Contact Phone</label>
+                            <input type="text" class="form-control" id="edit_contact_phone" name="contact_phone">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_contact_email" class="form-label">Contact Email</label>
+                            <input type="email" class="form-control" id="edit_contact_email" name="contact_email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_contact_address" class="form-label">Contact Address</label>
+                            <textarea class="form-control" id="edit_contact_address" name="contact_address" rows="2"></textarea>
+                        </div>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="edit_is_active" name="is_active">
@@ -402,6 +471,11 @@ function editGroup(groupId) {
             document.getElementById('edit_name').value = data.group.name;
             document.getElementById('edit_description').value = data.group.description || '';
             document.getElementById('edit_is_active').checked = data.group.is_active;
+            document.getElementById('edit_category').value = data.group.category || 'other';
+            document.getElementById('edit_contact_name').value = data.group.contact_name || '';
+            document.getElementById('edit_contact_email').value = data.group.contact_email || '';
+            document.getElementById('edit_contact_phone').value = data.group.contact_phone || '';
+            document.getElementById('edit_contact_address').value = data.group.contact_address || '';
             
             const modal = new bootstrap.Modal(document.getElementById('editGroupModal'));
             modal.show();

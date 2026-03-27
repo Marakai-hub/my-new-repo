@@ -19,6 +19,7 @@ urlpatterns = [
     # Patient Group Management
     path('groups/', group_views.patient_group_list, name='patient_group_list'),
     path('groups/create/', group_views.patient_group_create, name='patient_group_create'),
+    path('groups/<int:group_id>/', group_views.patient_group_detail, name='patient_group_detail'),
     path('groups/<int:group_id>/get/', group_views.patient_group_get, name='patient_group_get'),
     path('groups/<int:group_id>/update/', group_views.patient_group_update, name='patient_group_update'),
     path('groups/<int:group_id>/delete/', group_views.patient_group_delete, name='patient_group_delete'),

@@ -16,6 +16,7 @@ urlpatterns = [
     path('group-invoices/<int:pk>/add-item/', group_invoice_views.group_invoice_add_item, name='group_invoice_add_item'),
     path('group-invoices/<int:pk>/delete-item/<int:item_id>/', group_invoice_views.group_invoice_delete_item, name='group_invoice_delete_item'),
     path('group-invoices/<int:pk>/add-payment/', group_invoice_views.group_invoice_add_payment, name='group_invoice_add_payment'),
+    path('group-payments/<int:pk>/receipt/', group_invoice_views.group_payment_receipt, name='group_payment_receipt'),
     
     # Invoice URLs
     path('invoices/', views.invoice_list, name='invoice_list'),

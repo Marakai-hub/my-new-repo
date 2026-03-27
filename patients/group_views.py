@@ -5,8 +5,48 @@ from django.http import JsonResponse
 from django.db.models import Q, Count
 from accounts.permissions import admin_or_manager_required
 from .models import Patient, PatientGroup
-from billing.models import ServicePriceGroup
+from billing.models import ServicePriceGroup, GroupInvoice, GroupPayment, Invoice
 from appointments.models import Service
+
+
+@login_required
+@admin_or_manager_required
+def patient_group_detail(request, group_id):
+    """Single group detail management interface"""
+    group = get_object_or_404(PatientGroup, pk=group_id)
+
+    # Members
+    members = group.patients.select_related('patient_group').order_by('first_name', 'last_name')
+    total_patients = members.count()
+    active_patients = members.filter(is_active=True).count()
+    inactive_patients = total_patients - active_patients
+
+    # Group invoices and payments
+    group_invoices = GroupInvoice.objects.filter(
+        patient_group=group
+    ).order_by('-created_at')
+    group_payments = GroupPayment.objects.filter(
+        group_invoice__patient_group=group
+    ).select_related('group_invoice', 'processed_by').order_by('-payment_date')
+
+    # Individual patient invoices for all members
+    patient_ids = members.values_list('id', flat=True)
+    invoices = Invoice.objects.filter(
+        patient_id__in=patient_ids
+    ).select_related('patient').order_by('-created_at')
+
+    context = {
+        'group': group,
+        'members': members,
+        'total_patients': total_patients,
+        'active_patients': active_patients,
+        'inactive_patients': inactive_patients,
+        'group_invoices': group_invoices,
+        'group_payments': group_payments,
+        'invoices': invoices,
+        'group_contact': None,
+    }
+    return render(request, 'patients/patient_group_detail.html', context)
 
 
 @login_required

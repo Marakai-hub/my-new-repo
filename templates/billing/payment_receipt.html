@@ -748,9 +748,10 @@
         </div>
 
 
-        <!-- Patient and Payment Information -->
+        <!-- Patient / General Information -->
         <div class="info-grid">
             <div class="info-section">
+                {% if payment.patient %}
                 <div class="info-title">PATIENT INFORMATION</div>
                 <div style="font-weight: bold; font-size: 14px; margin-bottom: 8px;">
                     {{ payment.patient.get_full_name }}
@@ -770,6 +771,26 @@
                     {% if payment.patient.address_line2 %}{{ payment.patient.address_line2 }}<br>{% endif %}
                     {% if payment.patient.city %}{{ payment.patient.city }}{% endif %}{% if payment.patient.state %}{% if payment.patient.city %}, {% endif %}{{ payment.patient.state }}{% endif %}{% if payment.patient.postal_code %} {{ payment.patient.postal_code }}{% endif %}
                 </div>
+                {% endif %}
+                {% else %}
+                <div class="info-title">GENERAL INFORMATION</div>
+                {% if payment.group_invoice.patient_group.name %}
+                <div style="font-weight: bold; font-size: 14px; margin-bottom: 8px;">
+                    {{ payment.group_invoice.patient_group.name }}
+                </div>
+                {% endif %}
+                <div style="color: #666; margin-bottom: 5px;">
+                    Group Invoice: {{ payment.group_invoice.invoice_number }}
+                </div>
+                {% if payment.group_invoice.billing_contact_name %}
+                <div style="margin-bottom: 3px;">Contact: {{ payment.group_invoice.billing_contact_name }}</div>
+                {% endif %}
+                {% if payment.group_invoice.billing_contact_phone %}
+                <div style="margin-bottom: 3px;">Phone: {{ payment.group_invoice.billing_contact_phone }}</div>
+                {% endif %}
+                {% if payment.group_invoice.billing_contact_email %}
+                <div style="margin-bottom: 3px;">Email: {{ payment.group_invoice.billing_contact_email }}</div>
+                {% endif %}
                 {% endif %}
             </div>
         

@@ -192,25 +192,68 @@
             margin-bottom: 10px; font-size: 8pt;
         }
         .results-table th {
-            background: #fff; color: #1a1a1a;
+            background: #d6eaf8; color: #1a1a1a;
             padding: 3px 5px; text-align: left;
             font-size: 7.5pt; font-weight: 700;
             border: 1px solid #bbb;
             line-height: 1.15;
         }
         .results-table td {
-            padding: 2px 5px; border: 1px solid #ccc;
+            padding: 1px 4px; border: 1px solid #ccc;
             vertical-align: top;
-            line-height: 1.15;
+            line-height: 1.2;
             word-wrap: break-word;
             overflow-wrap: anywhere;
         }
         .results-table .subhdr td {
-            background: #d8d8d8; font-weight: 700;
+            background: #1a5276; font-weight: 700; color: #ffffff;
             font-size: 7.5pt; text-transform: uppercase;
-            letter-spacing: 0.04em; border-color: #bbb;
+            letter-spacing: 0.04em; border-color: #154360;
         }
-        .results-table tr:not(.subhdr):nth-child(even) td { background: #f0f7ff; }
+        .results-table tr:not(.subhdr) td { background: #fff; }
+
+        .results-table.urine-analysis th {
+            background: #ffffff;
+            color: #1a1a1a;
+            padding: 2px 3px;
+            font-size: 6.5pt;
+            line-height: 1.0;
+            border-color: #aeb6bf;
+            border-bottom: 2px solid #1f3b5d;
+        }
+
+        .results-table.urine-analysis .subhdr td {
+            background: #0099cc;
+            color: #ffffff;
+            padding: 2px 5px;
+            font-size: 7.4pt;
+            line-height: 1.0;
+            border-color: #0099cc;
+            border-bottom: 2px solid #1f3b5d;
+        }
+
+        .results-table.urine-analysis td {
+            padding: 3px;
+            font-size: 7.6pt;
+            line-height: 1.0;
+            border-color: #c7c7c7;
+        }
+
+        .results-table.urine-analysis .urine-group-row td:first-child {
+            background: #d9edf7;
+            color: #1f3b5d;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 1px 6px;
+            font-size: 7.1pt;
+            border-top: 2px solid #1f3b5d;
+            border-bottom: 1px solid #c7c7c7;
+        }
+
+        .results-table.urine-analysis .urine-group-row td:nth-child(n+2) {
+            background: #ffffff;
+        }
 
         .flag-N { color: #1a7a1a; font-weight: 700; }
         .flag-H { color: #c0392b; font-weight: 700; }
@@ -555,30 +598,36 @@
         {% if test_data.group_id > 1 and t_count > 5 %}<div style="page-break-before: always; break-before: page;"></div>{% endif %}
 
         <!-- Department heading -->
+        {% if t_test.name != 'COMPLETE URINE ANALYSIS' %}
         <div class="dept-meta">
-            <div class="dept-heading">{{ section.category_display|default:"Department" }} Department Report</div>
+            <div class="dept-heading">{{ section.category_display|default:"Department" }} Department</div>
         </div>
+        {% endif %}
 
         <!-- ═══ RESULTS TABLE ═══ -->
         {% if t_result and t_params %}
-        <table class="results-table">
+        <table class="results-table{% if t_test.name == 'COMPLETE URINE ANALYSIS' %} urine-analysis{% endif %}">
             <thead>
                 <tr class="subhdr">
-                    <td colspan="{% if t_test.name == 'COMPLETE URINE ANALYSIS' %}4{% else %}6{% endif %}">{{ t_test.category.name|upper|default:"LABORATORY" }} - {{ t_test.name }}</td>
+                    <td colspan="6">
+                        {% if t_test.name == 'COMPLETE URINE ANALYSIS' %}{{ t_test.name|upper }} - {{ t_test.category.name|upper }}{% else %}{{ t_test.name }}{% endif %}
+                    </td>
                 </tr>
                 <tr>
                     {% if t_test.name == 'COMPLETE URINE ANALYSIS' %}
-                    <th style="width:42%;">Parameter</th>
-                    <th style="width:28%; text-align:center;">Result</th>
-                    <th style="width:10%;  text-align:center;">Flag</th>
-                    <th style="width:20%;">Unit</th>
+                    <th style="width:31%;">Parameter</th>
+                    <th style="width:13%;">Result</th>
+                    <th style="width:7%;  text-align:center;">Units</th>
+                    <th style="width:7%; text-align:center;">Flag</th>
+                    <th style="width:21%;">Reference Range</th>
+                    <th style="width:21%;">Methodology</th>
                     {% else %}
-                    <th style="width:30%;">Parameter</th>
-                    <th style="width:16%; text-align:center;">Result</th>
-                    <th style="width:8%;  text-align:center;">Flag</th>
-                    <th style="width:12%;">Unit</th>
-                    <th style="width:22%;">Ref. Range</th>
-                    <th style="width:12%; text-align:center;">Method</th>
+                    <th style="width:28%;">Parameter</th>
+                    <th style="width:14%;">Result</th>
+                    <th style="width:8%;  text-align:center;">Units</th>
+                    <th style="width:7%; text-align:center;">Flag</th>
+                    <th style="width:25%;">Reference Range</th>
+                    <th style="width:18%;">Methodology</th>
                     {% endif %}
                 </tr>
             </thead>
@@ -590,6 +639,7 @@
                 <tr>
                     <td>{{ p.name }}</td>
                     <td style="text-align:center; font-weight:600;">{{ pr.result_value }}</td>
+                    <td style="text-align:center;">{{ p.unit|default:"–" }}</td>
                     <td style="text-align:center;">
                         {% if pr.flag == 'normal' %}<span class="flag-N">N</span>
                         {% elif pr.flag == 'high' %}<span class="flag-H">H</span>
@@ -600,7 +650,6 @@
                         {% else %}<span class="flag-nd">–</span>
                         {% endif %}
                     </td>
-                    <td>{{ p.unit|default:"–" }}</td>
                     <td>
                         {% if p.reference_range_text %}{{ p.reference_range_text }}
                         {% elif p.reference_range_min and p.reference_range_max %}{{ p.reference_range_min|floatformat:1 }} - {{ p.reference_range_max|floatformat:1 }}
@@ -621,19 +670,35 @@
                 {% if pr and pr.result_value %}
                 {% ifchanged category.grouper %}
                 {% if category.grouper and category.grouper|lower != 'none' %}
-                <tr style="background:#e8f4f8; border-top:2px solid #1a3a5c;">
-                    <td colspan="{% if t_test.name == 'COMPLETE URINE ANALYSIS' %}4{% else %}6{% endif %}" style="font-weight:700; text-transform:uppercase; padding:4px 8px; font-size:8pt; color:#1a3a5c; letter-spacing:0.5px;">
-                        {% if category.grouper == 'physical' %}Physical
-                        {% elif category.grouper == 'chemical' %}Chemical
-                        {% elif category.grouper == 'microscopic' %}Microscopic
-                        {% else %}{{ category.grouper|title }}{% endif %}
+                {% if t_test.name == 'COMPLETE URINE ANALYSIS' %}
+                <tr class="urine-group-row">
+                    <td colspan="4">{{ category.grouper }}</td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                {% else %}
+                <tr style="background:#aed6f1; border-top:1px solid #85c1e9;">
+                    <td colspan="6" style="font-weight:700; text-transform:uppercase; padding:2px 6px; font-size:8pt; color:#1a3a5c; letter-spacing:0.5px;">
+                        {{ category.grouper }}
                     </td>
                 </tr>
                 {% endif %}
+                {% endif %}
                 {% endifchanged %}
+                {% if t_test.name == 'COMPLETE URINE ANALYSIS' %}
+                <tr class="urine-data-row">
+                    <td style="width:29%;">{{ p.name }}</td>
+                    <td style="width:11%;">{{ pr.result_value }}</td>
+                    <td style="width:6%; text-align:center;">{{ p.unit|default:"" }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                {% else %}
                 <tr>
                     <td>{{ p.name }}</td>
                     <td style="text-align:center; font-weight:600;">{{ pr.result_value }}</td>
+                    <td style="text-align:center;">{{ p.unit|default:"" }}</td>
                     <td style="text-align:center;">
                         {% if pr.flag == 'normal' %}<span class="flag-N">N</span>
                         {% elif pr.flag == 'high' %}<span class="flag-H">H</span>
@@ -644,22 +709,25 @@
                         {% else %}<span class="flag-nd">–</span>
                         {% endif %}
                     </td>
-                    <td>{{ p.unit|default:"–" }}</td>
-                    {% if t_test.name != 'COMPLETE URINE ANALYSIS' %}
                     <td>
                         {% if p.reference_range_text %}{{ p.reference_range_text }}
                         {% elif p.reference_range_min and p.reference_range_max %}{{ p.reference_range_min|floatformat:1 }} - {{ p.reference_range_max|floatformat:1 }}
                         {% elif p.reference_range_min %}≥ {{ p.reference_range_min|floatformat:1 }}
                         {% elif p.reference_range_max %}≤ {{ p.reference_range_max|floatformat:1 }}
-                        {% else %}–{% endif %}
+                        {% else %}{% endif %}
                     </td>
                     <td style="text-align:center;"></td>
-                    {% endif %}
                 </tr>
+                {% endif %}
                 {% endif %}
                 {% endwith %}
                 {% endfor %}
                 {% endfor %}
+                {% endif %}
+                {% if forloop.last and forloop.parentloop.last %}
+                <tr>
+                    <td colspan="6" style="text-align:center; font-style:normal; font-weight:400; padding:1px 4px; line-height:1.05; border-top:1px solid #bfbfbf; border-bottom:1px solid #bfbfbf;">End of Report</td>
+                </tr>
                 {% endif %}
             </tbody>
         </table>
@@ -771,12 +839,7 @@
         {% endwith %}
         {% endfor %}
         {% endfor %}
-        <div style="text-align:center; font-style:italic; font-weight:700; border:1px solid #222; border-top:none; padding:3px 4px; line-height:1.1; margin-top:0;">
-            End of Report
-        </div>
-        <p style="margin-top:5px;">Results reported are for the samples received and answer to the corresponding samples, reference range is age and sex
-            dependent where applicable.<br>
-            Results should be interpreted in conjunction with clinical findings and other laboratory investigations.</p>
+        <p style="margin-top:4px; font-size:7pt; line-height:1.3;">Results reported are for the samples received and answer to the corresponding samples, reference range is age and sex dependant where applicable.<br>Results should be interpreted in conjunction with clinical findings and other laboratory investigations.</p>
         {% endif %}
 
         <!-- Interpretation / Remarks -->

@@ -1,15 +1,16 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, authenticate, update_session_auth_hash, logout
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.urls import reverse_lazy
 from django.contrib.auth.forms import PasswordChangeForm
+from django.http import JsonResponse
 from django.db.models import Count, Q, Sum, F
 from django.utils import timezone
 from datetime import timedelta
-from .models import User
-from .permissions import get_user_apps, has_app_access
+from .models import User, UserAppPermission, SYSTEM_APPS
+from .permissions import get_user_apps, has_app_access, ROLE_PERMISSIONS
 
 class CustomLoginView(LoginView):
     template_name = 'accounts/login.html'
@@ -143,3 +144,94 @@ def dashboard(request):
 @login_required
 def profile(request):
     return render(request, 'accounts/profile.html', {'user': request.user})
+
+
+def _is_admin(user):
+    return user.is_superuser or (hasattr(user, 'role') and user.role == 'admin')
+
+
+@login_required
+@user_passes_test(_is_admin)
+def manage_permissions_view(request):
+    """List all users with their permission summary for admins to manage"""
+    users = User.objects.filter(is_active=True).order_by('first_name', 'last_name')
+
+    user_data = []
+    for u in users:
+        overrides = UserAppPermission.objects.filter(user=u)
+        blocked = overrides.filter(is_allowed=False).count()
+        granted = overrides.filter(is_allowed=True).count()
+        user_data.append({
+            'user': u,
+            'blocked_count': blocked,
+            'granted_count': granted,
+            'has_overrides': overrides.exists(),
+        })
+
+    context = {
+        'user_data': user_data,
+        'system_apps': SYSTEM_APPS,
+    }
+    return render(request, 'accounts/manage_permissions.html', context)
+
+
+@login_required
+@user_passes_test(_is_admin)
+def edit_user_permissions_view(request, user_id):
+    """Edit app permissions for a specific user"""
+    target_user = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'POST':
+        for app_code, app_label in SYSTEM_APPS:
+            field_value = request.POST.get(f'app_{app_code}')
+            # field_value: 'default' = remove override, 'allow' = force allow, 'block' = force block
+            if field_value == 'default':
+                UserAppPermission.objects.filter(user=target_user, app_name=app_code).delete()
+            elif field_value in ('allow', 'block'):
+                obj, created = UserAppPermission.objects.update_or_create(
+                    user=target_user,
+                    app_name=app_code,
+                    defaults={
+                        'is_allowed': (field_value == 'allow'),
+                        'granted_by': request.user,
+                    }
+                )
+        messages.success(request, f'Permissions updated for {target_user.get_full_name()}.')
+        return redirect('accounts:manage_permissions')
+
+    # Build permission state for each app
+    overrides = {p.app_name: p for p in UserAppPermission.objects.filter(user=target_user)}
+    role_perms = ROLE_PERMISSIONS.get(target_user.role, {})
+    role_apps = role_perms.get('apps', [])
+    role_restricted = role_perms.get('restricted', {})
+
+    app_states = []
+    for app_code, app_label in SYSTEM_APPS:
+        override = overrides.get(app_code)
+        # Determine role default
+        if 'all' in role_apps or app_code in role_apps:
+            role_default = 'allowed'
+        elif app_code in role_restricted:
+            role_default = 'limited'
+        else:
+            role_default = 'blocked'
+
+        if override is not None:
+            current = 'allow' if override.is_allowed else 'block'
+        else:
+            current = 'default'
+
+        app_states.append({
+            'code': app_code,
+            'label': app_label,
+            'role_default': role_default,
+            'current': current,
+            'override': override,
+        })
+
+    context = {
+        'target_user': target_user,
+        'app_states': app_states,
+        'role_display': target_user.get_role_display(),
+    }
+    return render(request, 'accounts/edit_user_permissions.html', context)

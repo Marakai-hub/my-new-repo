@@ -131,6 +131,21 @@
             </div>
         </div>
         {% endif %}
+
+        <!-- User Permissions Card -->
+        <div class="card shadow mt-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">User Permissions</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Assign, grant, or revoke app access rights for individual users. Overrides role defaults.</p>
+                <div class="d-grid">
+                    <a href="{% url 'accounts:manage_permissions' %}" class="btn btn-primary">
+                        <i class="bi bi-shield-lock"></i> Manage Permissions
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="col-lg-4">

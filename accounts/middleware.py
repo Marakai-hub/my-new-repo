@@ -3,7 +3,7 @@ Role-based access control middleware for PhysioNutrition Clinic System
 This middleware enforces permissions at the URL level to prevent unauthorized access
 """
 
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.contrib import messages
 from django.urls import resolve
 from .permissions import has_app_access, has_permission
@@ -36,9 +36,10 @@ class RoleBasedAccessMiddleware:
         'password_reset_done',
         'password_reset_confirm',
         'password_reset_complete',
-        'dashboard',  # Dashboard checks its own permissions
+        'dashboard',
         'home',
-        'admin',  # Django admin has its own permission system
+        'admin',
+        'access_restricted',
     ]
     
     def __init__(self, get_response):
@@ -96,30 +97,34 @@ class RoleBasedAccessMiddleware:
         
         # Check if user has access to this app
         if not has_app_access(request.user, app_name):
-            messages.error(
-                request, 
-                f'You do not have permission to access {app_name.replace("_", " ").title()}. '
-                f'Your role ({request.user.get_role_display()}) does not have access to this module.'
-            )
-            return redirect('dashboard')
+            return self._render_restricted(request, app_name, 'access')
         
         # Additional permission checks for specific actions
         if url_name and any(action in url_name for action in ['create', 'add', 'new']):
             if not has_permission(request.user, app_name, 'create'):
-                messages.error(request, f'You do not have permission to create items in {app_name.replace("_", " ").title()}.')
-                return redirect('dashboard')
+                return self._render_restricted(request, app_name, 'create')
         
         elif url_name and any(action in url_name for action in ['edit', 'update', 'change']):
             if not has_permission(request.user, app_name, 'update'):
-                messages.error(request, f'You do not have permission to edit items in {app_name.replace("_", " ").title()}.')
-                return redirect('dashboard')
+                return self._render_restricted(request, app_name, 'update')
         
         elif url_name and any(action in url_name for action in ['delete', 'remove']):
             if not has_permission(request.user, app_name, 'delete'):
-                messages.error(request, f'You do not have permission to delete items in {app_name.replace("_", " ").title()}.')
-                return redirect('dashboard')
+                return self._render_restricted(request, app_name, 'delete')
         
         return None
+    
+    def _render_restricted(self, request, app_name, action):
+        """Render the access restricted page"""
+        app_display = app_name.replace('_', ' ').title()
+        context = {
+            'restricted_app': app_display,
+            'restricted_action': action,
+            'user_role': request.user.get_role_display(),
+        }
+        response = render(request, 'accounts/access_restricted.html', context)
+        response.status_code = 403
+        return response
 
 
 class DataAccessControlMiddleware:

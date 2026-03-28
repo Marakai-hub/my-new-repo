@@ -1,6 +1,21 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+
+SYSTEM_APPS = [
+    ('patients', 'Patients'),
+    ('appointments', 'Appointments'),
+    ('billing', 'Billing & Finance'),
+    ('medical_records', 'Medical Records'),
+    ('laboratory', 'Laboratory'),
+    ('pharmacy', 'Pharmacy'),
+    ('reports', 'Reports & Analytics'),
+    ('staff_management', 'Staff Management'),
+    ('budget', 'Budget & Planning'),
+    ('clinic_settings', 'Clinic Settings'),
+]
+
+
 class User(AbstractUser):
     ROLE_CHOICES = [
         # Administration & Management
@@ -74,3 +89,31 @@ class User(AbstractUser):
     
     class Meta:
         db_table = 'accounts_user'
+
+
+class UserAppPermission(models.Model):
+    """Per-user app access overrides. Admins can grant or revoke access to specific apps."""
+    user = models.ForeignKey(
+        'User', on_delete=models.CASCADE, related_name='app_permissions'
+    )
+    app_name = models.CharField(max_length=50, choices=SYSTEM_APPS)
+    is_allowed = models.BooleanField(
+        default=True,
+        help_text='If checked, user CAN access this app. If unchecked, user is BLOCKED.'
+    )
+    granted_by = models.ForeignKey(
+        'User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='permissions_granted'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('user', 'app_name')
+        ordering = ['user', 'app_name']
+        verbose_name = 'User App Permission'
+        verbose_name_plural = 'User App Permissions'
+
+    def __str__(self):
+        status = 'Allowed' if self.is_allowed else 'Blocked'
+        return f"{self.user.get_full_name()} — {self.get_app_name_display()} ({status})"

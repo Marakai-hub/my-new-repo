@@ -270,11 +270,26 @@ def has_app_access(user, app_name):
     
     role = user.role
     
-    # Superusers and admins have access to everything
-    if user.is_superuser or role == 'admin':
+    # Superusers always have access
+    if user.is_superuser:
         return True
     
-    # Check if role has permission for this app
+    # Check per-user overrides (admin-assigned permissions)
+    try:
+        from .models import UserAppPermission
+        override = UserAppPermission.objects.filter(
+            user=user, app_name=app_name
+        ).first()
+        if override is not None:
+            return override.is_allowed
+    except Exception:
+        pass
+    
+    # Admins have access to everything by default
+    if role == 'admin':
+        return True
+    
+    # Fall back to role-based permissions
     role_perms = ROLE_PERMISSIONS.get(role, {})
     allowed_apps = role_perms.get('apps', [])
     restricted_apps = role_perms.get('restricted', {})

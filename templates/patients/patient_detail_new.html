@@ -2944,7 +2944,19 @@
                                                     {% endif %}
                                                 </div>
                                             </td>
-                
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted mb-0">No invoices found for this patient.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                <!-- End Billing Section -->
+
             </div>
         </div>
     </div>

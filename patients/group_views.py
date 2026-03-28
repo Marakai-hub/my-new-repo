@@ -7,6 +7,7 @@ from accounts.permissions import admin_or_manager_required
 from .models import Patient, PatientGroup
 from billing.models import ServicePriceGroup, GroupInvoice, GroupPayment, Invoice
 from appointments.models import Service
+from laboratory.models import LabTest, LabTestPriceGroup, LabTestRequest
 
 
 @login_required
@@ -35,6 +36,73 @@ def patient_group_detail(request, group_id):
         patient_id__in=patient_ids
     ).select_related('patient').order_by('-created_at')
 
+    # Services with group pricing
+    from appointments.models import Service
+    all_services = Service.objects.filter(is_active=True).order_by('category', 'name')
+    services_with_prices = []
+    for service in all_services:
+        try:
+            group_price = ServicePriceGroup.objects.get(service=service, patient_group=group)
+            price_diff = group_price.price - service.base_price
+            percentage_diff = (price_diff / service.base_price * 100) if service.base_price > 0 else 0
+            services_with_prices.append({
+                'id': service.id,
+                'name': service.name,
+                'category': service.category,
+                'price': service.base_price,
+                'group_price': group_price.price,
+                'price_difference': price_diff,
+                'percentage_difference': percentage_diff
+            })
+        except ServicePriceGroup.DoesNotExist:
+            services_with_prices.append({
+                'id': service.id,
+                'name': service.name,
+                'category': service.category,
+                'price': service.base_price,
+                'group_price': None,
+                'price_difference': 0,
+                'percentage_difference': 0
+            })
+
+    # Lab tests with group pricing
+    all_lab_tests = LabTest.objects.filter(is_active=True).select_related('category').order_by('category', 'name')
+    lab_tests_with_prices = []
+    for lab_test in all_lab_tests:
+        try:
+            group_price = LabTestPriceGroup.objects.get(lab_test=lab_test, patient_group=group)
+            price_diff = group_price.price - lab_test.price
+            percentage_diff = (price_diff / lab_test.price * 100) if lab_test.price > 0 else 0
+            lab_tests_with_prices.append({
+                'id': lab_test.id,
+                'name': lab_test.name,
+                'category': lab_test.category,
+                'price': lab_test.price,
+                'group_price': group_price.price,
+                'price_difference': price_diff,
+                'percentage_difference': percentage_diff
+            })
+        except LabTestPriceGroup.DoesNotExist:
+            lab_tests_with_prices.append({
+                'id': lab_test.id,
+                'name': lab_test.name,
+                'category': lab_test.category,
+                'price': lab_test.price,
+                'group_price': None,
+                'price_difference': 0,
+                'percentage_difference': 0
+            })
+
+    # Test requests for group patients
+    patient_ids = members.values_list('id', flat=True)
+    test_requests = LabTestRequest.objects.filter(
+        patient_id__in=patient_ids
+    ).select_related('patient', 'requested_by', 'test', 'test__category').order_by('-created_at')
+    
+    # Group test requests by status
+    completed_tests = test_requests.filter(status='completed')
+    pending_tests = test_requests.filter(status__in=['scheduled', 'confirmed', 'in_progress'])
+
     context = {
         'group': group,
         'members': members,
@@ -45,6 +113,13 @@ def patient_group_detail(request, group_id):
         'group_payments': group_payments,
         'invoices': invoices,
         'group_contact': None,
+        'services_with_prices': services_with_prices,
+        'all_services': all_services,
+        'lab_tests_with_prices': lab_tests_with_prices,
+        'all_lab_tests': all_lab_tests,
+        'test_requests': test_requests,
+        'completed_tests': completed_tests,
+        'pending_tests': pending_tests,
     }
     return render(request, 'patients/patient_group_detail.html', context)
 

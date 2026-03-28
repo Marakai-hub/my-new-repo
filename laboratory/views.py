@@ -735,20 +735,62 @@ def get_price_preview(request):
 @app_access_required('laboratory')
 def request_list(request):
 	"""List all laboratory test requests"""
-	from datetime import timedelta
+	from datetime import timedelta, date, datetime
 
 	status = request.GET.get('status', '')
 	priority = request.GET.get('priority', '')
+	search = request.GET.get('search', '')
+	date_range = request.GET.get('date_range', '')
+	date_from = request.GET.get('date_from', '')
+	date_to = request.GET.get('date_to', '')
+	has_results = request.GET.get('has_results', '')
 	
 	requests_qs = LabTestRequest.objects.select_related(
-		'patient', 'test', 'requested_by'
+		'patient', 'test', 'test__category', 'requested_by'
 	).order_by('-date_requested')
 	
+	# Apply filters
 	if status:
 		requests_qs = requests_qs.filter(status=status)
 	
 	if priority:
 		requests_qs = requests_qs.filter(priority=priority)
+	
+	if search:
+		requests_qs = requests_qs.filter(
+			Q(patient__first_name__icontains=search) |
+			Q(patient__last_name__icontains=search) |
+			Q(patient__patient_id__icontains=search) |
+			Q(test__name__icontains=search) |
+			Q(test__code__icontains=search) |
+			Q(id__icontains=search)
+		)
+	
+	# Date filtering
+	if date_range == 'today':
+		today = timezone.now().date()
+		requests_qs = requests_qs.filter(date_requested__date=today)
+	elif date_range == 'week':
+		start_of_week = timezone.now().date() - timedelta(days=timezone.now().date().weekday())
+		requests_qs = requests_qs.filter(date_requested__date__gte=start_of_week)
+	elif date_range == 'month':
+		start_of_month = timezone.now().date().replace(day=1)
+		requests_qs = requests_qs.filter(date_requested__date__gte=start_of_month)
+	elif date_range == 'custom' and date_from:
+		try:
+			date_from_obj = datetime.strptime(date_from, '%Y-%m-%d').date()
+			requests_qs = requests_qs.filter(date_requested__date__gte=date_from_obj)
+			if date_to:
+				date_to_obj = datetime.strptime(date_to, '%Y-%m-%d').date()
+				requests_qs = requests_qs.filter(date_requested__date__lte=date_to_obj)
+		except ValueError:
+			pass
+	
+	# Results filtering
+	if has_results == 'yes':
+		requests_qs = requests_qs.filter(result__isnull=False)
+	elif has_results == 'no':
+		requests_qs = requests_qs.filter(result__isnull=True)
 
 	# --- Statistics (always computed on ALL requests, unfiltered) ---
 	now = timezone.now()
@@ -770,6 +812,12 @@ def request_list(request):
 	completed = all_requests.filter(status='completed').count()
 	cancelled = all_requests.filter(status='cancelled').count()
 	in_progress = all_requests.filter(status='in_progress').count()
+	
+	# Priority-based counts
+	stat_count = all_requests.filter(priority='stat').count()
+	urgent_count = all_requests.filter(priority='urgent').count()
+	high_count = all_requests.filter(priority='high').count()
+	normal_count = all_requests.filter(priority='normal').count()
 
 	# Get data for modal
 	from patients.models import Patient, PatientGroup
@@ -793,12 +841,103 @@ def request_list(request):
 		'completed': completed,
 		'cancelled': cancelled,
 		'in_progress': in_progress,
+		# Priority stats
+		'stat_count': stat_count,
+		'urgent_count': urgent_count,
+		'high_count': high_count,
+		'normal_count': normal_count,
 		# Modal data
 		'patients': patients,
 		'lab_tests': lab_tests,
 		'patient_groups': patient_groups,
 	}
 	return render(request, 'laboratory/request_list.html', context)
+
+@login_required
+@app_access_required('laboratory')
+def export_requests(request):
+	"""Export laboratory requests to CSV"""
+	import csv
+	from datetime import datetime
+	from django.http import HttpResponse
+	
+	# Get the same filters as request_list
+	status = request.GET.get('status', '')
+	priority = request.GET.get('priority', '')
+	search = request.GET.get('search', '')
+	date_range = request.GET.get('date_range', '')
+	date_from = request.GET.get('date_from', '')
+	date_to = request.GET.get('date_to', '')
+	has_results = request.GET.get('has_results', '')
+	
+	requests_qs = LabTestRequest.objects.select_related(
+		'patient', 'test', 'test__category', 'requested_by'
+	).order_by('-date_requested')
+	
+	# Apply the same filters
+	if status:
+		requests_qs = requests_qs.filter(status=status)
+	if priority:
+		requests_qs = requests_qs.filter(priority=priority)
+	if search:
+		requests_qs = requests_qs.filter(
+			Q(patient__first_name__icontains=search) |
+			Q(patient__last_name__icontains=search) |
+			Q(patient__patient_id__icontains=search) |
+			Q(test__name__icontains=search) |
+			Q(test__code__icontains=search) |
+			Q(id__icontains=search)
+		)
+	if date_range == 'today':
+		today = timezone.now().date()
+		requests_qs = requests_qs.filter(date_requested__date=today)
+	elif date_range == 'week':
+		start_of_week = timezone.now().date() - timedelta(days=timezone.now().date().weekday())
+		requests_qs = requests_qs.filter(date_requested__date__gte=start_of_week)
+	elif date_range == 'month':
+		start_of_month = timezone.now().date().replace(day=1)
+		requests_qs = requests_qs.filter(date_requested__date__gte=start_of_month)
+	elif date_range == 'custom' and date_from:
+		try:
+			date_from_obj = datetime.strptime(date_from, '%Y-%m-%d').date()
+			requests_qs = requests_qs.filter(date_requested__date__gte=date_from_obj)
+			if date_to:
+				date_to_obj = datetime.strptime(date_to, '%Y-%m-%d').date()
+				requests_qs = requests_qs.filter(date_requested__date__lte=date_to_obj)
+		except ValueError:
+			pass
+	if has_results == 'yes':
+		requests_qs = requests_qs.filter(result__isnull=False)
+	elif has_results == 'no':
+		requests_qs = requests_qs.filter(result__isnull=True)
+	
+	response = HttpResponse(content_type='text/csv')
+	response['Content-Disposition'] = f'attachment; filename="lab_requests_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv"'
+	
+	writer = csv.writer(response)
+	writer.writerow([
+		'Request ID', 'Patient ID', 'Patient Name', 'Test Name', 'Test Code', 
+		'Category', 'Status', 'Priority', 'Date Requested', 'Requested By',
+		'Has Results', 'Result Date'
+	])
+	
+	for req in requests_qs:
+		writer.writerow([
+			f'REQ-{req.id:05d}',
+			req.patient.patient_id,
+			req.patient.get_full_name(),
+			req.test.name,
+			req.test.code,
+			req.test.category.name if req.test.category else '',
+			req.get_status_display(),
+			req.get_priority_display(),
+			req.date_requested.strftime('%Y-%m-%d %H:%M'),
+			req.requested_by.get_full_name() if req.requested_by else '',
+			'Yes' if req.result else 'No',
+			req.result.created_at.strftime('%Y-%m-%d %H:%M') if req.result else ''
+		])
+	
+	return response
 
 @login_required
 @app_access_required('laboratory')
@@ -3126,6 +3265,68 @@ def generate_report_html_for_pdf(lab_request, clinic_settings, base_url):
 	return render_to_string('laboratory/test_report.html', context)
 
 
+def generate_certificate_html_for_pdf(lab_request, clinic_settings, base_url):
+	"""Thread-safe helper function to generate HTML content for a lab test certificate"""
+	from django.template.loader import render_to_string
+	import qrcode
+	import base64
+	import io
+	
+	# Get result
+	try:
+		result = lab_request.result
+	except LabTestResult.DoesNotExist:
+		result = None
+	
+	# Generate QR code
+	qr_url = f"{base_url}/laboratory/requests/{lab_request.pk}/certificate/"
+	qr = qrcode.QRCode(version=1, box_size=10, border=2)
+	qr.add_data(qr_url)
+	qr.make(fit=True)
+	qr_img = qr.make_image(fill_color="black", back_color="white")
+	buffer = io.BytesIO()
+	qr_img.save(buffer, format='PNG')
+	qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+	
+	# Convert logo to base64 for embedding
+	logo_base64 = None
+	if clinic_settings and clinic_settings.logo:
+		try:
+			from django.core.files.storage import default_storage
+			import mimetypes
+			
+			logo_file = clinic_settings.logo
+			if hasattr(logo_file, 'read'):
+				logo_data = logo_file.read()
+				logo_file.seek(0)
+			else:
+				with default_storage.open(logo_file.name, 'rb') as f:
+					logo_data = f.read()
+			
+			mime_type = mimetypes.guess_type(logo_file.name)[0] or 'image/png'
+			logo_base64 = f"data:{mime_type};base64,{base64.b64encode(logo_data).decode()}"
+		except Exception as e:
+			import logging
+			logger = logging.getLogger(__name__)
+			logger.warning(f"Could not convert logo to base64: {str(e)}")
+	
+	# Build context for certificate template
+	context = {
+		'lab_request': lab_request,
+		'patient': lab_request.patient,
+		'test': lab_request.test,
+		'result': result,
+		'clinic_settings': clinic_settings,
+		'logo_base64': logo_base64,
+		'qr_code': qr_base64,
+		'cloud_url': lab_request.certificate_pdf_url,
+		'gdrive_url': lab_request.certificate_gdrive_url,
+	}
+	
+	# Render certificate HTML template (same as test_certificate view uses)
+	return render_to_string('laboratory/test_certificate.html', context)
+
+
 @login_required
 @app_access_required('laboratory')
 def batch_upload_reports(request):
@@ -3244,3 +3445,122 @@ def batch_upload_reports(request):
 		response_data['failed_uploads'] = failed_uploads
 	
 	return JsonResponse(response_data)
+
+
+@login_required
+@app_access_required('laboratory')
+def batch_download_tests(request):
+	"""Batch download lab test reports or certificates based on selection"""
+	import zipfile
+	import io
+	import json
+	import logging
+	
+	logger = logging.getLogger(__name__)
+	
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'error': 'POST request required'}, status=400)
+	
+	try:
+		data = json.loads(request.body)
+		test_ids = data.get('test_ids', [])
+		download_format = data.get('format', 'reports')  # 'reports' or 'certificates' or 'both'
+	except:
+		return JsonResponse({'success': False, 'error': 'Invalid request data'}, status=400)
+	
+	if not test_ids:
+		return JsonResponse({'success': False, 'error': 'No test IDs provided'}, status=400)
+	
+	# Fetch all requested lab tests
+	lab_requests = LabTestRequest.objects.filter(
+		pk__in=test_ids
+	).select_related('patient', 'test', 'test__profile', 'test__category', 'requested_by').order_by('patient__last_name', 'pk')
+	
+	if not lab_requests.exists():
+		return JsonResponse({'success': False, 'error': 'No valid test requests found'}, status=404)
+	
+	try:
+		from clinic_settings.models import ClinicSettings
+		clinic_settings = ClinicSettings.objects.first()
+	except:
+		clinic_settings = None
+	
+	# Check if Playwright is available
+	try:
+		from playwright.sync_api import sync_playwright
+		use_playwright = True
+	except ImportError:
+		use_playwright = False
+		logger.warning("Playwright not available, falling back to HTML export")
+	
+	# Get base URL for QR codes
+	base_url = request.build_absolute_uri('/').rstrip('/')
+	
+	# Create ZIP file in memory
+	zip_buffer = io.BytesIO()
+	
+	with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+		for lab_request in lab_requests:
+			try:
+				# Generate reports
+				if download_format in ['reports', 'both']:
+					try:
+						if use_playwright:
+							# Generate PDF with Playwright
+							html_content = generate_report_html_for_pdf(lab_request, clinic_settings, base_url)
+							
+							with sync_playwright() as p:
+								browser = p.chromium.launch()
+								page = browser.new_page()
+								page.set_content(html_content)
+								pdf_bytes = page.pdf(format='A4', print_background=True)
+								browser.close()
+							
+							filename = f"report_{lab_request.patient.last_name}_{lab_request.test.name}_{lab_request.pk}.pdf"
+							zip_file.writestr(filename, pdf_bytes)
+						else:
+							# Fallback to HTML
+							html_content = generate_report_html_for_pdf(lab_request, clinic_settings, base_url)
+							filename = f"report_{lab_request.patient.last_name}_{lab_request.test.name}_{lab_request.pk}.html"
+							zip_file.writestr(filename, html_content)
+					
+					except Exception as e:
+						logger.error(f"Error generating report for test {lab_request.pk}: {str(e)}")
+						continue
+				
+				# Generate certificates (only for completed tests)
+				if download_format in ['certificates', 'both'] and lab_request.status == 'completed':
+					try:
+						if use_playwright:
+							# Generate certificate HTML
+							html_content = generate_certificate_html_for_pdf(lab_request, clinic_settings, base_url)
+							
+							with sync_playwright() as p:
+								browser = p.chromium.launch()
+								page = browser.new_page()
+								page.set_content(html_content)
+								pdf_bytes = page.pdf(format='A4', print_background=True)
+								browser.close()
+							
+							filename = f"certificate_{lab_request.patient.last_name}_{lab_request.test.name}_{lab_request.pk}.pdf"
+							zip_file.writestr(filename, pdf_bytes)
+						else:
+							# Fallback to HTML
+							html_content = generate_certificate_html_for_pdf(lab_request, clinic_settings, base_url)
+							filename = f"certificate_{lab_request.patient.last_name}_{lab_request.test.name}_{lab_request.pk}.html"
+							zip_file.writestr(filename, html_content)
+					
+					except Exception as e:
+						logger.error(f"Error generating certificate for test {lab_request.pk}: {str(e)}")
+						continue
+			
+			except Exception as e:
+				logger.error(f"Error processing test {lab_request.pk}: {str(e)}")
+				continue
+	
+	# Prepare response
+	zip_buffer.seek(0)
+	file_ext = 'pdf' if use_playwright else 'html'
+	response = HttpResponse(zip_buffer.read(), content_type='application/zip')
+	response['Content-Disposition'] = f'attachment; filename="lab_tests_{download_format}_{file_ext}_{timezone.now().strftime("%Y%m%d_%H%M%S")}.zip"'
+	return response

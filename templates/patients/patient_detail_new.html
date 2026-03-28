@@ -2026,6 +2026,7 @@
                         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updatePatientModal"><i class="bi bi-pencil-square me-1"></i>Update Information</button>
                         <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#selectLabTestCertificateModal"><i class="bi bi-award me-1"></i>Generate Certificate</button>
                         <button type="button" class="btn btn-info btn-sm" data-bs-toggle="modal" data-bs-target="#selectLabTestReportModal"><i class="bi bi-printer me-1"></i>Generate Report</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#downloadReportsModal"><i class="bi bi-file-earmark-zip me-1"></i>Download All Reports</button>
                     </div>
                 </div>
             </div>
@@ -8146,13 +8147,52 @@ function printPatientProfile() {
                 <!-- Test rows container (dynamically populated) -->
                 <div id="reportContainer" style="display:none;"></div>
             </div>
-
             <div class="modal-footer justify-content-between border-top py-3 px-4">
                 <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Report will open in a new tab</span>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn px-4 fw-semibold" style="background:#1a3a5c;color:#fff;" id="generateReportBtn" disabled onclick="openSelectedReport()">
                         <i class="bi bi-file-earmark-text me-1"></i>Open Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Download Reports as ZIP Modal -->
+<div class="modal fade" id="downloadReportsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 rounded-3 overflow-hidden">
+            <div class="modal-header border-0 text-white px-4 py-3" style="background:#343a40;">
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-file-earmark-zip me-2"></i>Download Lab Reports as ZIP</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="mx-3 mt-3 p-3 rounded" style="background:#f0f0f0; border:1px solid #d0d0d0;">
+                    <small><i class="bi bi-info-circle me-2 text-secondary"></i>Select which tests to include in the ZIP download. Each test will be exported as a separate PDF.</small>
+                </div>
+                <div class="d-flex align-items-center px-4 py-3 border-bottom">
+                    <input type="checkbox" class="form-check-input me-3" id="dlSelectAll" checked style="width:1.1em;height:1.1em;" onchange="document.querySelectorAll('.dlTestCheck').forEach(function(c){c.checked=this.checked;}.bind(this)); updateDlBtnState();">
+                    <span class="fw-bold">Select All</span>
+                    <span class="text-muted small ms-2" id="dlSelectedCount"></span>
+                </div>
+                <div id="dlLoading" class="text-center py-4">
+                    <div class="spinner-border" role="status" style="color:#343a40;"><span class="visually-hidden">Loading...</span></div>
+                    <p class="mt-2 text-muted">Loading lab tests...</p>
+                </div>
+                <div id="dlEmpty" class="text-center py-4" style="display:none;">
+                    <i class="bi bi-clipboard-x" style="font-size:2rem; color:#6c757d;"></i>
+                    <p class="mt-2 text-muted">No lab tests found for this patient.</p>
+                </div>
+                <div id="dlTestBody" style="display:none;"></div>
+            </div>
+            <div class="modal-footer justify-content-between border-top py-3 px-4">
+                <span class="text-muted small" id="dlStatusText"><i class="bi bi-info-circle me-1"></i>ZIP will download automatically</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn px-4 fw-semibold text-white" style="background:#343a40;" id="dlDownloadBtn" disabled onclick="startDownloadReports()">
+                        <i class="bi bi-download me-1"></i>Download ZIP
                     </button>
                 </div>
             </div>
@@ -8493,9 +8533,91 @@ function openSelectedReport() {
     var modal = bootstrap.Modal.getInstance(document.getElementById('selectLabTestReportModal'));
     if (modal) modal.hide();
 }
-</script>
 
-<script>
+// ===== DOWNLOAD REPORTS MODAL =====
+document.getElementById('downloadReportsModal').addEventListener('show.bs.modal', function () {
+    var loading = document.getElementById('dlLoading');
+    var empty = document.getElementById('dlEmpty');
+    var body = document.getElementById('dlTestBody');
+    loading.style.display = 'block';
+    empty.style.display = 'none';
+    body.style.display = 'none';
+    body.innerHTML = '';
+    document.getElementById('dlSelectAll').checked = true;
+    document.getElementById('dlDownloadBtn').disabled = true;
+
+    fetch("{% url 'laboratory:patient_lab_tests_json' patient.patient_id %}")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            loading.style.display = 'none';
+            if (!data.lab_requests || data.lab_requests.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+            body.style.display = 'block';
+            populateDlTests(data.lab_requests);
+            updateDlBtnState();
+        })
+        .catch(function() {
+            loading.style.display = 'none';
+            empty.style.display = 'block';
+        });
+});
+
+function populateDlTests(tests) {
+    var body = document.getElementById('dlTestBody');
+    body.innerHTML = '';
+    tests.forEach(function(lr) {
+        var statusBadge = buildReportStatusBadge(lr.status);
+        var resultBadge = lr.has_result
+            ? '<span class="badge px-2 py-1" style="background:#198754; font-size:0.78rem;"><i class="bi bi-check-circle me-1"></i>Yes</span>'
+            : '<span class="badge bg-secondary px-2 py-1" style="font-size:0.78rem;"><i class="bi bi-x-circle me-1"></i>No</span>';
+        var html = '<div class="d-flex align-items-center px-4 py-2 border-bottom" style="background:#fff;">' +
+            '<input type="checkbox" class="form-check-input me-3 flex-shrink-0 dlTestCheck" value="' + lr.id + '" checked onchange="updateDlBtnState();" style="width:1.1em;height:1.1em;">' +
+            '<div class="flex-grow-1">' +
+            '<div class="fw-semibold" style="font-size:0.92rem;">' + lr.test_name + '</div>' +
+            '<small class="text-muted">' + lr.test_code + ' &bull; ' + lr.date_requested + '</small>' +
+            '</div>' +
+            '<div class="d-flex gap-2 align-items-center">' + statusBadge + resultBadge + '</div>' +
+            '</div>';
+        body.insertAdjacentHTML('beforeend', html);
+    });
+}
+
+function updateDlBtnState() {
+    var total = document.querySelectorAll('.dlTestCheck').length;
+    var checked = document.querySelectorAll('.dlTestCheck:checked').length;
+    document.getElementById('dlDownloadBtn').disabled = checked === 0;
+    document.getElementById('dlSelectedCount').textContent = '(' + checked + ' of ' + total + ' selected)';
+    document.getElementById('dlSelectAll').checked = checked === total;
+}
+
+function startDownloadReports() {
+    var checks = document.querySelectorAll('.dlTestCheck:checked');
+    if (checks.length === 0) return;
+    var ids = [];
+    checks.forEach(function(cb) { ids.push(cb.value); });
+
+    var btn = document.getElementById('dlDownloadBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>Generating ZIP…';
+    document.getElementById('dlStatusText').innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Generating PDFs, please wait...';
+
+    var downloadUrl = "{% url 'patients:download_all_reports' patient.patient_id %}" + "?ids=" + ids.join(',');
+
+    var iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = downloadUrl;
+    document.body.appendChild(iframe);
+
+    setTimeout(function() {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-download me-1"></i>Download ZIP';
+        document.getElementById('dlStatusText').innerHTML = '<i class="bi bi-info-circle me-1"></i>ZIP will download automatically';
+        try { document.body.removeChild(iframe); } catch(e) {}
+    }, 120000);
+}
+
 // Show missing information for visiting patients
 function showMissingInfo() {
     const missingFields = [];

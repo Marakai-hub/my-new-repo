@@ -403,20 +403,20 @@
                     <div class="row-item"><label>Nationality:</label>Ugandan<span></span></div>
                     <!-- {% if show_id_type %}<div class="row-item"><label>ID Type:</label>{% if request.patient.id_type %}{{ request.patient.get_id_type_display }}{% else %}—{% endif %}<span></span></div>{% endif %} -->
                     <!-- {% if show_id_number %}<div class="row-item"><label>ID Number:</label>{% if request.patient.id_number %}{{ request.patient.id_number }}{% else %}—{% endif %}<span></span></div>{% endif %} -->
-                    {% if sample_type %}<div class="row-item"><label>Sample Type:</label>{{ sample_type }}<span></span></div>{% endif %}
-                    {% if show_test_date %}<div class="row-item"><label>Test Date:</label>{{ request.date_requested|date:"d/m/Y" }}<span></span></div>{% endif %}
+                    <!-- {% if sample_type %}<div class="row-item"><label>Sample Type:</label>{{ sample_type }}<span></span></div>{% endif %} -->
+                    <!-- {% if show_test_date %}<div class="row-item"><label>Test Date:</label>{{ request.date_requested|date:"d/m/Y" }}<span></span></div>{% endif %} -->
                     {% if show_reason_for_test and request.reason_for_test %}
-                    <div class="row-item"><label>Reason for Test:</label><span>{{ request.reason_for_test }}</span></div>
+                    <!-- <div class="row-item"><label>Reason for Test:</label><span>{{ request.reason_for_test }}</span></div> -->
                     {% endif %}
                     {% if show_clinical_notes %}
                     {% with cn=request.patient.medical_history|default:request.clinical_notes %}
-                    {% if cn %}<div class="row-item"><label>Clinical Notes:</label>{{ cn }}<span></span></div>{% endif %}
+                    <!-- {% if cn %}<div class="row-item"><label>Clinical Notes:</label>{{ cn }}<span></span></div>{% endif %} -->
                     {% endwith %}
                     {% endif %}
                     {% if show_referring_doctor %}
                     {% with rd_name=ref_doctor|default:request.patient.referring_doctor_name rd_loc=ref_location|default:request.patient.referring_doctor_location rd_con=ref_contact|default:request.patient.referring_doctor_contact %}
-                    <!-- {% if rd_name %}<div class="row-item"><label>Ref. Doctor:</label>{{ rd_name }}<span></span></div>{% endif %} -->
-                    <div class="row-item"><label>Ref. Doctor:</label>Dr. Ochung Samuel<span></span></div>
+                    {% if rd_name %}<div class="row-item"><label>Ref. Doctor:</label>{{ rd_name }}<span></span></div>{% endif %}
+                    <!-- <div class="row-item"><label>Ref. Doctor:</label>Dr. Ochung Samuel<span></span></div> -->
                     {% if rd_loc %}<div class="row-item"><label>Ref. Location:</label>{{ rd_loc }}<span></span></div>{% endif %}
                     {% if rd_con %}<div class="row-item"><label>Ref. Contact:</label>{{ rd_con }}<span></span></div>{% endif %}
                     {% endwith %}
@@ -439,7 +439,7 @@
         
         <!-- Test Name Header (Blue Bar) -->
         <div style="background: #0099CC; color: white; padding: 4px; font-size: 9.5pt; font-weight: bold; margin-top: 5px; margin-bottom: 2px;">
-            {{ test_entry.test.name }} - {{ test_entry.test.code }}
+            {{ test_entry.test.name }}
         </div>
         
         <!-- Test Parameters Table -->

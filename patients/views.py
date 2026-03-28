@@ -1398,3 +1398,136 @@ def vital_signs_update_ajax(request, vital_id):
             'errors': errors,
             'message': 'Please correct the errors below and try again.'
         }, status=400)
+
+
+@login_required
+@app_access_required('patients')
+def download_all_reports(request, patient_id):
+    """Download all lab test reports for a patient as a ZIP file (PDF via Playwright)."""
+    import zipfile
+    import io
+    import re
+    import logging
+
+    logger = logging.getLogger(__name__)
+    patient = get_object_or_404(Patient, patient_id=patient_id, is_active=True)
+
+    try:
+        from laboratory.models import LabTestRequest
+        qs = LabTestRequest.objects.filter(patient=patient).select_related(
+            'patient', 'test', 'test__profile', 'test__category', 'requested_by'
+        ).order_by('-date_requested')
+        # Optional: filter by specific test IDs passed as ?ids=1,2,3
+        ids_param = request.GET.get('ids', '')
+        if ids_param:
+            try:
+                pk_list = [int(x) for x in ids_param.split(',') if x.strip()]
+                if pk_list:
+                    qs = qs.filter(pk__in=pk_list)
+            except ValueError:
+                pass
+        lab_requests = list(qs)
+    except ImportError:
+        return JsonResponse({'error': 'Laboratory module not available.'}, status=400)
+
+    if not lab_requests:
+        messages.warning(request, 'No lab test reports found for this patient.')
+        return redirect('patients:patient_detail', patient_id=patient_id)
+
+    try:
+        clinic_settings = ClinicSettings.objects.first()
+    except Exception:
+        clinic_settings = None
+
+    # Check Playwright availability
+    try:
+        from playwright.sync_api import sync_playwright
+        use_playwright = True
+    except ImportError:
+        use_playwright = False
+
+    base_url = request.build_absolute_uri('/').rstrip('/')
+
+    # Import the shared helper from laboratory
+    from laboratory.views import generate_report_html_for_pdf
+
+    # Pre-load related objects to avoid issues in thread
+    for lr in lab_requests:
+        _ = lr.patient.get_full_name()
+        _ = lr.test.name
+        _ = lr.test.category
+        if lr.test.profile:
+            _ = lr.test.profile.sample_type
+        try:
+            result = lr.result
+            _ = list(result.parameter_results.select_related('parameter', 'parameter__category').all())
+        except Exception:
+            pass
+
+    safe_patient = re.sub(r'[^\w]', '_', patient.get_full_name()).strip('_') or patient_id
+
+    zip_buffer = io.BytesIO()
+
+    if use_playwright:
+        def _generate_pdfs(lr_list, cs, b_url):
+            import os
+            os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
+            pdfs = []
+            from playwright.sync_api import sync_playwright as _sp
+            with _sp() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                for lr in lr_list:
+                    try:
+                        html = generate_report_html_for_pdf(lr, cs, b_url)
+                        test_name = re.sub(r'[^\w]', '_', lr.test.name).strip('_')
+                        date_str = lr.date_requested.strftime('%Y-%m-%d')
+                        fname = f"{test_name}_{date_str}_{lr.pk}.pdf"
+                        page.set_content(html)
+                        page.wait_for_load_state('networkidle')
+                        pdf_bytes = page.pdf(
+                            format='A4',
+                            print_background=True,
+                            margin={'top': '0mm', 'right': '0mm', 'bottom': '10mm', 'left': '0mm'},
+                        )
+                        pdfs.append((fname, pdf_bytes))
+                    except Exception as e:
+                        logger.error(f"PDF generation failed for test {lr.pk}: {e}")
+                browser.close()
+            return pdfs
+
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(_generate_pdfs, lab_requests, clinic_settings, base_url)
+                pdfs = future.result(timeout=300)
+
+            if not pdfs:
+                messages.error(request, 'Could not generate any PDF reports.')
+                return redirect('patients:patient_detail', patient_id=patient_id)
+
+            with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for fname, pdf_bytes in pdfs:
+                    zf.writestr(fname, pdf_bytes)
+
+        except Exception as e:
+            logger.error(f"Batch PDF generation failed for patient {patient_id}: {e}", exc_info=True)
+            messages.error(request, f'Report generation failed: {e}')
+            return redirect('patients:patient_detail', patient_id=patient_id)
+    else:
+        # Fallback: HTML files
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for lr in lab_requests:
+                try:
+                    html = generate_report_html_for_pdf(lr, clinic_settings, base_url)
+                    test_name = re.sub(r'[^\w]', '_', lr.test.name).strip('_')
+                    date_str = lr.date_requested.strftime('%Y-%m-%d')
+                    fname = f"{test_name}_{date_str}_{lr.pk}.html"
+                    zf.writestr(fname, html)
+                except Exception as e:
+                    logger.error(f"HTML generation failed for test {lr.pk}: {e}")
+
+    zip_buffer.seek(0)
+    response = HttpResponse(zip_buffer.getvalue(), content_type='application/zip')
+    response['Content-Disposition'] = f'attachment; filename="{safe_patient}_Lab_Reports.zip"'
+    return response

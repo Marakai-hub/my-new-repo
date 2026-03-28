@@ -43,6 +43,7 @@ urlpatterns = [
     # path('patient/<str:patient_id>/nutrition-assessment/', views.nutrition_assessment, name='nutrition_assessment'),
     path('<str:patient_id>/triage-assessment/', views.triage_assessment, name='triage_assessment'),  # Legacy URL
     path('<str:patient_id>/medical-records/', views.patient_medical_records, name='patient_medical_records'),
+    path('<str:patient_id>/download-reports/', views.download_all_reports, name='download_all_reports'),
     
     # AJAX-only assessment endpoints
     path('ajax/patient/<str:patient_id>/physiotherapy-assessment/', views.physiotherapy_assessment_ajax, name='physiotherapy_assessment_ajax'),

@@ -39,6 +39,7 @@ urlpatterns = [
     
     # Test Requests
     path('requests/', views.request_list, name='request_list'),
+    path('requests/export/', views.export_requests, name='export_requests'),
     path('requests/create/', views.labtest_request, name='labtest_request'),
     path('requests/create-bulk/', views.labtest_request_bulk, name='labtest_request_bulk'),
     path('requests/price-preview/', views.get_price_preview, name='get_price_preview'),
@@ -56,6 +57,9 @@ urlpatterns = [
     
     # Patient Lab Tests JSON (for selection popup)
     path('patient/<str:patient_id>/lab-tests-json/', views.patient_lab_tests_json, name='patient_lab_tests_json'),
+    
+    # Batch Download Tests
+    path('batch-download-tests/', views.batch_download_tests, name='batch_download_tests'),
     
     # Physical Examination Form
     path('physical-exam/<str:patient_id>/', views.physical_exam_form, name='physical_exam_form'),

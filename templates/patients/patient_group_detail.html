@@ -336,6 +336,214 @@
     .invoice-section.active {
         display: block;
     }
+
+    /* Pricing section styles */
+    .pricing-section {
+        display: none;
+    }
+
+    .pricing-section.active {
+        display: block;
+    }
+
+    .price-difference {
+        font-weight: 600;
+    }
+
+    .price-difference.increase {
+        color: #16a34a;
+    }
+
+    .price-difference.decrease {
+        color: #dc2626;
+    }
+
+    .price-difference.neutral {
+        color: #64748b;
+    }
+
+    .modal-content {
+        border: none;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        border-bottom: none;
+    }
+
+    .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    /* Test Statistics Cards */
+    .stat-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        border-color: #cbd5e1;
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        color: #0369a1;
+    }
+
+    .stat-icon.success {
+        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        color: #16a34a;
+    }
+
+    .stat-icon.warning {
+        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+        color: #d97706;
+    }
+
+    .stat-icon.info {
+        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        color: #0369a1;
+    }
+
+    .stat-content {
+        flex: 1;
+    }
+
+    .stat-number {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1e293b;
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    /* Test Selection Table */
+    .test-selection-table {
+        font-size: 0.875rem;
+    }
+
+    .test-selection-table th {
+        font-weight: 600;
+        color: #374151;
+        background-color: #f9fafb !important;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 0.75rem 0.5rem;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+
+    .test-selection-table td {
+        padding: 0.75rem 0.5rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .test-selection-table tbody tr:hover {
+        background-color: #f9fafb;
+    }
+
+    .test-selection-table .form-check-input {
+        margin: 0;
+        transform: scale(0.9);
+    }
+
+    .test-selection-table .badge {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .test-selection-table .fw-medium {
+        font-weight: 500;
+    }
+
+    .test-selection-table .text-muted {
+        font-size: 0.8rem;
+    }
+
+    .test-selection-table .bi {
+        font-size: 0.9rem;
+    }
+
+    .test-selection-table tbody tr[style*="display: none"] {
+        display: none !important;
+    }
+
+    /* Processing Overlay */
+    .processing-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.6);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        backdrop-filter: blur(4px);
+    }
+
+    .processing-content {
+        background: white;
+        padding: 40px 60px;
+        border-radius: 16px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: fadeInUp 0.3s ease;
+    }
+
+    .processing-message {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 8px;
+    }
+
+    .processing-subtitle {
+        font-size: 14px;
+        color: #64748b;
+    }
+
+    .spinner-border {
+        width: 3rem;
+        height: 3rem;
+        border-width: 0.25em;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 </style>
 {% endblock %}
 
@@ -381,6 +589,12 @@
         <button class="group-nav-tab" data-tab="patients">
             <i class="bi bi-people"></i> Patients
         </button>
+        <button class="group-nav-tab" data-tab="lab-tests">
+            <i class="bi bi-vials"></i> Lab Tests
+        </button>
+        <button class="group-nav-tab" data-tab="pricing">
+            <i class="bi bi-tags"></i> Pricing
+        </button>
         <button class="group-nav-tab" data-tab="invoices">
             <i class="bi bi-receipt"></i> Invoices
         </button>
@@ -414,11 +628,16 @@
         </div>
 
         <div class="info-card-section">
-            <div class="card-section-title">Group Information</div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="card-section-title">Group Information</div>
+                <button type="button" class="btn-action btn-primary-action" onclick="showEditGroupModal()">
+                    <i class="bi bi-pencil me-1"></i> Edit Group
+                </button>
+            </div>
             <div class="info-grid">
                 <div class="info-item">
                     <span class="info-item-label">Group Name</span>
-                    <span class="info-item-value">{{ group.name }}</span>
+                    <span class="info-item-value" id="groupName">{{ group.name }}</span>
                 </div>
                 <div class="info-item">
                     <span class="info-item-label">Created At</span>
@@ -430,12 +649,12 @@
                 </div>
                 <div class="info-item">
                     <span class="info-item-label">Status</span>
-                    <span class="info-item-value">{{ group.is_active|yesno:"Active,Inactive" }}</span>
+                    <span class="info-item-value" id="groupStatus">{{ group.is_active|yesno:"Active,Inactive" }}</span>
                 </div>
                 {% if group.description %}
-                <div class="info-item">
+                <div class="info-item" style="grid-column: 1 / -1;">
                     <span class="info-item-label">Description</span>
-                    <span class="info-item-value">{{ group.description }}</span>
+                    <span class="info-item-value" id="groupDescription">{{ group.description }}</span>
                 </div>
                 {% endif %}
             </div>
@@ -472,6 +691,356 @@
             </div>
         </div>
         {% endif %}
+    </div>
+
+    <!-- Tab Content: Lab Tests -->
+    <div class="tab-content-section" id="lab-tests">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <!-- <h5 class="mb-0 fw-semibold">Lab Tests for {{ group.name }}</h5> -->
+            <div class="d-flex gap-2">
+                <button type="button" class="btn-action btn-primary-action" onclick="showDownloadTestsModal()">
+                    <i class="bi bi-download me-1"></i> Download Tests
+                </button>
+            </div>
+        </div>
+
+        <!-- Test Statistics -->
+        <div class="info-card-section mb-4">
+            <!-- <div class="card-section-title">Test Statistics</div> -->
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-vials"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ test_requests|length }}</div>
+                            <div class="stat-label">Total Tests</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ completed_tests|length }}</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon warning">
+                            <i class="bi bi-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ pending_tests|length }}</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-icon info">
+                            <i class="bi bi-percent"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">
+                                {% if test_requests %}
+                                    {% widthratio completed_tests|length test_requests|length 100 %}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </div>
+                            <div class="stat-label">Completion Rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Requests Table -->
+        <div class="info-card-section">
+            <!-- <div class="card-section-title">Recent Test Requests</div> -->
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Test Type</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                            <th>Requested By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for test_request in test_requests|slice:":20" %}
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <i class="bi bi-person-circle text-primary"></i>
+                                    <div>
+                                        <div style="font-weight: 600;">{{ test_request.patient.get_full_name }}</div>
+                                        <div style="font-size: 0.875rem; color: #64748b;">ID: {{ test_request.patient.patient_id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600;">{{ test_request.test_type.name }}</div>
+                                {% if test_request.test_profile %}
+                                <div style="font-size: 0.875rem; color: #64748b;">Profile: {{ test_request.test_profile.name }}</div>
+                                {% endif %}
+                            </td>
+                            <td>{{ test_request.created_at|date:"M d, Y H:i" }}</td>
+                            <td>
+                                {% if test_request.status == 'completed' %}
+                                    <span class="group-badge badge-active">Completed</span>
+                                {% elif test_request.status == 'in_progress' %}
+                                    <span class="group-badge badge-warning">In Progress</span>
+                                {% elif test_request.status == 'confirmed' %}
+                                    <span class="group-badge badge-info">Confirmed</span>
+                                {% elif test_request.status == 'scheduled' %}
+                                    <span class="group-badge badge-secondary">Scheduled</span>
+                                {% else %}
+                                    <span class="group-badge badge-inactive">{{ test_request.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ test_request.requested_by.get_full_name|default:test_request.requested_by.username }}</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    {% if test_request.status == 'completed' %}
+                                    <a href="/laboratory/requests/{{ test_request.pk }}/report/" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px;" target="_blank">
+                                        <i class="bi bi-file-text"></i> Report
+                                    </a>
+                                    <a href="/laboratory/requests/{{ test_request.pk }}/certificate/" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px;" target="_blank">
+                                        <i class="bi bi-award"></i> Certificate
+                                    </a>
+                                    {% endif %}
+                                    <a href="/laboratory/requests/{{ test_request.pk }}/" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px;">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <i class="bi bi-vials"></i>
+                                    <p>No test requests found for this group.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if test_requests|length > 20 %}
+            <div class="text-center mt-3">
+                <small class="text-muted">Showing 20 of {{ test_requests|length }} test requests</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tab Content: Pricing -->
+    <div class="tab-content-section" id="pricing">
+        <!-- Pricing Sub Navigation -->
+        <div class="invoice-subtabs mb-4">
+            <button type="button" class="invoice-subtab active" data-pricing-tab="services">
+                <i class="bi bi-heart-pulse me-1"></i> Service Prices
+            </button>
+            <button type="button" class="invoice-subtab" data-pricing-tab="lab-tests">
+                <i class="bi bi-vials me-1"></i> Lab Test Prices
+            </button>
+        </div>
+
+        <!-- Service Prices Section -->
+        <div class="pricing-section active" id="services-pricing">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-semibold">Service Prices for {{ group.name }}</h6>
+                <button type="button" class="btn-action btn-primary-action" onclick="showAddServicePriceModal()">
+                    <i class="bi bi-plus-circle me-1"></i> Set Price
+                </button>
+            </div>
+            
+            <div class="info-card-section">
+                <div class="table-responsive">
+                    <table class="data-table" id="servicePricesTable">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Category</th>
+                                <th>Default Price</th>
+                                <th>Group Price</th>
+                                <th>Difference</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services_with_prices %}
+                            <tr>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <i class="bi bi-heart-pulse text-primary"></i>
+                                        <span style="font-weight: 600;">{{ service.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark">{{ service.category|default:"General" }}</span>
+                                </td>
+                                <td style="font-weight: 600;">UGX {{ service.price|floatformat:0 }}</td>
+                                <td>
+                                    {% if service.group_price %}
+                                        <span style="color: #16a34a; font-weight: 600;">UGX {{ service.group_price|floatformat:0 }}</span>
+                                    {% else %}
+                                        <span style="color: #64748b;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if service.group_price %}
+                                        {% if service.price_difference > 0 %}
+                                            <span style="color: #16a34a;">+UGX {{ service.price_difference|floatformat:0 }} (+{{ service.percentage_difference|floatformat:1 }}%)</span>
+                                        {% elif service.price_difference < 0 %}
+                                            <span style="color: #dc2626;">UGX {{ service.price_difference|floatformat:0 }} ({{ service.percentage_difference|floatformat:1 }}%)</span>
+                                        {% else %}
+                                            <span style="color: #64748b;">Same (0%)</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span style="color: #64748b;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if service.group_price %}
+                                        <span class="group-badge badge-active">Custom Price</span>
+                                    {% else %}
+                                        <span class="group-badge badge-inactive">Default Price</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px;" 
+                                            onclick="editServicePrice({{ service.id }}, '{{ service.name|escapejs }}', {{ service.group_price|default:service.price }})">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                    {% if service.group_price %}
+                                    <button type="button" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px; background: #fee2e2; color: #991b1b;" 
+                                            onclick="removeServicePrice({{ service.id }}, '{{ service.name|escapejs }}')">
+                                        <i class="bi bi-x-circle"></i> Reset
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <i class="bi bi-heart-pulse"></i>
+                                        <p>No services found. Add services to manage their prices.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lab Test Prices Section -->
+        <div class="pricing-section" id="lab-tests-pricing">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-semibold">Lab Test Prices for {{ group.name }}</h6>
+                <button type="button" class="btn-action btn-primary-action" onclick="showAddLabTestPriceModal()">
+                    <i class="bi bi-plus-circle me-1"></i> Set Price
+                </button>
+            </div>
+            
+            <div class="info-card-section">
+                <div class="table-responsive">
+                    <table class="data-table" id="labTestPricesTable">
+                        <thead>
+                            <tr>
+                                <th>Lab Test</th>
+                                <th>Category</th>
+                                <th>Default Price</th>
+                                <th>Group Price</th>
+                                <th>Difference</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lab_test in lab_tests_with_prices %}
+                            <tr>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <i class="bi bi-vials text-info"></i>
+                                        <span style="font-weight: 600;">{{ lab_test.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark">{{ lab_test.category.name|default:"General" }}</span>
+                                </td>
+                                <td style="font-weight: 600;">UGX {{ lab_test.price|floatformat:0 }}</td>
+                                <td>
+                                    {% if lab_test.group_price %}
+                                        <span style="color: #16a34a; font-weight: 600;">UGX {{ lab_test.group_price|floatformat:0 }}</span>
+                                    {% else %}
+                                        <span style="color: #64748b;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if lab_test.group_price %}
+                                        {% if lab_test.price_difference > 0 %}
+                                            <span style="color: #16a34a;">+UGX {{ lab_test.price_difference|floatformat:0 }} (+{{ lab_test.percentage_difference|floatformat:1 }}%)</span>
+                                        {% elif lab_test.price_difference < 0 %}
+                                            <span style="color: #dc2626;">UGX {{ lab_test.price_difference|floatformat:0 }} ({{ lab_test.percentage_difference|floatformat:1 }}%)</span>
+                                        {% else %}
+                                            <span style="color: #64748b;">Same (0%)</span>
+                                            {% endif %}
+                                    {% else %}
+                                        <span style="color: #64748b;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if lab_test.group_price %}
+                                        <span class="group-badge badge-active">Custom Price</span>
+                                    {% else %}
+                                        <span class="group-badge badge-inactive">Default Price</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px;" 
+                                            onclick="editLabTestPrice({{ lab_test.id }}, '{{ lab_test.name|escapejs }}', {{ lab_test.group_price|default:lab_test.price }})">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                    {% if lab_test.group_price %}
+                                    <button type="button" class="btn-action btn-secondary-action" style="padding: 4px 8px; font-size: 11px; background: #fee2e2; color: #991b1b;" 
+                                            onclick="removeLabTestPrice({{ lab_test.id }}, '{{ lab_test.name|escapejs }}')">
+                                        <i class="bi bi-x-circle"></i> Reset
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7">
+                                    <div class="empty-state">
+                                        <i class="bi bi-vials"></i>
+                                        <p>No lab tests found. Add lab tests to manage their prices.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Tab Content: Patients -->
@@ -778,6 +1347,281 @@
     </div>
 </div>
 
+<!-- Download Tests Modal -->
+<div class="modal fade" id="downloadTestsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Download Lab Tests</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Filters Section -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Filter Tests</label>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label for="filterDateFrom" class="form-label small">From Date</label>
+                            <input type="date" class="form-control form-control-sm" id="filterDateFrom" onchange="filterTests()">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterDateTo" class="form-label small">To Date</label>
+                            <input type="date" class="form-control form-control-sm" id="filterDateTo" onchange="filterTests()">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterPatient" class="form-label small">Patient Name</label>
+                            <input type="text" class="form-control form-control-sm" id="filterPatient" placeholder="Search by name..." onkeyup="filterTests()">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="filterCategory" class="form-label small">Test Category</label>
+                            <select class="form-select form-select-sm" id="filterCategory" onchange="filterTests()">
+                                <option value="">All Categories</option>
+                                {% regroup test_requests by test.category as category_groups %}
+                                {% for category in category_groups %}
+                                <option value="{{ category.grouper.name|lower }}">{{ category.grouper.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-2 d-flex align-items-center">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFilters()">
+                            <i class="bi bi-x-circle me-1"></i> Clear Filters
+                        </button>
+                        <span class="ms-3 text-muted small">
+                            <span id="filteredCount">0</span> tests found
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Select Tests to Download</label>
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllTests()">Select All</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAllTests()">Deselect All</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="selectCompletedTests()">Select Completed Only</button>
+                    </div>
+                    <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;">
+                        <div id="testList">
+                            <table class="table table-sm table-borderless test-selection-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="40">
+                                            <input type="checkbox" class="form-check-input" id="selectAllHeader" onchange="toggleSelectAll()">
+                                        </th>
+                                        <th>Patient</th>
+                                        <th>Test</th>
+                                        <th>Category</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Available</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for test_request in test_requests %}
+                                    <tr class="test-item" 
+                                        data-date="{{ test_request.created_at|date:'Y-m-d' }}" 
+                                        data-patient="{{ test_request.patient.get_full_name|lower }}" 
+                                        data-category="{{ test_request.test.category.name|lower }}"
+                                        data-status="{{ test_request.status }}">
+                                        <td>
+                                            <input class="form-check-input test-checkbox" type="checkbox" value="{{ test_request.pk }}" id="test_{{ test_request.pk }}">
+                                        </td>
+                                        <td>
+                                            <div class="fw-medium">{{ test_request.patient.get_full_name }}</div>
+                                            <small class="text-muted">{{ test_request.patient.patient_id }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="fw-medium">{{ test_request.test.name }}</div>
+                                            {% if test_request.test_profile %}
+                                            <small class="text-muted">{{ test_request.test_profile.name }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark">{{ test_request.test.category.name }}</span>
+                                        </td>
+                                        <td>
+                                            <small>{{ test_request.created_at|date:"M d, Y" }}</small>
+                                            <br>
+                                            <small class="text-muted">{{ test_request.created_at|date:"H:i" }}</small>
+                                        </td>
+                                        <td>
+                                            {% if test_request.status == 'completed' %}
+                                                <span class="badge bg-success">Completed</span>
+                                            {% elif test_request.status == 'in_progress' %}
+                                                <span class="badge bg-warning">In Progress</span>
+                                            {% elif test_request.status == 'confirmed' %}
+                                                <span class="badge bg-info">Confirmed</span>
+                                            {% elif test_request.status == 'scheduled' %}
+                                                <span class="badge bg-secondary">Scheduled</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ test_request.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if test_request.status == 'completed' %}
+                                                <span class="text-success">
+                                                    <i class="bi bi-check-circle-fill"></i>
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">
+                                                    <i class="bi bi-clock"></i>
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="text-center text-muted py-4">
+                                                <i class="bi bi-vials" style="font-size: 2rem;"></i>
+                                                <p class="mb-0">No tests found for this group.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Download Format</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="downloadFormat" id="format_reports" value="reports" checked>
+                        <label class="form-check-label" for="format_reports">
+                            <i class="bi bi-file-text me-1"></i> Test Reports
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="downloadFormat" id="format_certificates" value="certificates">
+                        <label class="form-check-label" for="format_certificates">
+                            <i class="bi bi-award me-1"></i> Test Certificates
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="downloadFormat" id="format_both" value="both">
+                        <label class="form-check-label" for="format_both">
+                            <i class="bi bi-files me-1"></i> Both Reports and Certificates
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="downloadSelectedTests()">
+                    <i class="bi bi-download me-1"></i> Download Selected (<span id="selectedCount">0</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Group Modal -->
+<div class="modal fade" id="editGroupModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Group Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editGroupForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editGroupName" class="form-label">Group Name *</label>
+                        <input type="text" class="form-control" id="editGroupName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editGroupDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="editGroupDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editGroupActive" name="is_active">
+                            <label class="form-check-label" for="editGroupActive">
+                                Active
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Service Price Modal -->
+<div class="modal fade" id="servicePriceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="servicePriceModalTitle">Set Service Price</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="servicePriceForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="serviceSelect" class="form-label">Service *</label>
+                        <select class="form-select" id="serviceSelect" name="service_id" required>
+                            <option value="">Select a service...</option>
+                            {% for service in all_services %}
+                            <option value="{{ service.id }}">{{ service.name }} - Default: UGX {{ service.base_price|floatformat:0 }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="servicePrice" class="form-label">Group Price (UGX) *</label>
+                        <input type="number" class="form-control" id="servicePrice" name="price" step="0.01" min="0" required>
+                        <small class="text-muted">Enter 0 to use default price</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Set Price</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lab Test Price Modal -->
+<div class="modal fade" id="labTestPriceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="labTestPriceModalTitle">Set Lab Test Price</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="labTestPriceForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="labTestSelect" class="form-label">Lab Test *</label>
+                        <select class="form-select" id="labTestSelect" name="lab_test_id" required>
+                            <option value="">Select a lab test...</option>
+                            {% for lab_test in all_lab_tests %}
+                            <option value="{{ lab_test.id }}">{{ lab_test.name }} - Default: UGX {{ lab_test.price|floatformat:0 }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="labTestPrice" class="form-label">Group Price (UGX) *</label>
+                        <input type="number" class="form-control" id="labTestPrice" name="price" step="0.01" min="0" required>
+                        <small class="text-muted">Enter 0 to use default price</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Set Price</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
             // Tab switching
@@ -822,6 +1666,208 @@
             if (invoiceSections['group-invoices']) {
                 invoiceSections['group-invoices'].classList.add('active');
             }
+
+            // Pricing tab switching
+            const pricingTabs = document.querySelectorAll('[data-pricing-tab]');
+            const pricingSections = {
+                'services': document.getElementById('services-pricing'),
+                'lab-tests': document.getElementById('lab-tests-pricing')
+            };
+
+            pricingTabs.forEach(tab => {
+                tab.addEventListener('click', function () {
+                    const target = this.getAttribute('data-pricing-tab');
+
+                    pricingTabs.forEach(btn => btn.classList.remove('active'));
+                    Object.values(pricingSections).forEach(section => section.classList.remove('active'));
+
+                    this.classList.add('active');
+                    const section = pricingSections[target];
+                    if (section) {
+                        section.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        // Edit Group Modal
+        function showEditGroupModal() {
+            const modal = new bootstrap.Modal(document.getElementById('editGroupModal'));
+            document.getElementById('editGroupName').value = '{{ group.name|escapejs }}';
+            document.getElementById('editGroupDescription').value = '{{ group.description|default:""|escapejs }}';
+            document.getElementById('editGroupActive').checked = {{ group.is_active|yesno:"true,false" }};
+            modal.show();
+        }
+
+        // Service Price Modal
+        function showAddServicePriceModal() {
+            document.getElementById('servicePriceModalTitle').textContent = 'Set Service Price';
+            document.getElementById('servicePriceForm').reset();
+            const modal = new bootstrap.Modal(document.getElementById('servicePriceModal'));
+            modal.show();
+        }
+
+        function editServicePrice(serviceId, serviceName, currentPrice) {
+            document.getElementById('servicePriceModalTitle').textContent = `Edit Price: ${serviceName}`;
+            document.getElementById('serviceSelect').value = serviceId;
+            document.getElementById('servicePrice').value = currentPrice;
+            const modal = new bootstrap.Modal(document.getElementById('servicePriceModal'));
+            modal.show();
+        }
+
+        function removeServicePrice(serviceId, serviceName) {
+            if (!confirm(`Remove custom price for "${serviceName}" and use default price?`)) {
+                return;
+            }
+
+            fetch('/patients/service-price-group/delete/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    service_id: serviceId,
+                    group_id: {{ group.pk }}
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while removing the price.');
+            });
+        }
+
+        // Lab Test Price Modal
+        function showAddLabTestPriceModal() {
+            document.getElementById('labTestPriceModalTitle').textContent = 'Set Lab Test Price';
+            document.getElementById('labTestPriceForm').reset();
+            const modal = new bootstrap.Modal(document.getElementById('labTestPriceModal'));
+            modal.show();
+        }
+
+        function editLabTestPrice(labTestId, labTestName, currentPrice) {
+            document.getElementById('labTestPriceModalTitle').textContent = `Edit Price: ${labTestName}`;
+            document.getElementById('labTestSelect').value = labTestId;
+            document.getElementById('labTestPrice').value = currentPrice;
+            const modal = new bootstrap.Modal(document.getElementById('labTestPriceModal'));
+            modal.show();
+        }
+
+        function removeLabTestPrice(labTestId, labTestName) {
+            if (!confirm(`Remove custom price for "${labTestName}" and use default price?`)) {
+                return;
+            }
+
+            fetch('/laboratory/test-pricing/delete/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    lab_test_id: labTestId,
+                    group_id: {{ group.pk }}
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while removing the price.');
+            });
+        }
+
+        // Form submissions
+        document.getElementById('editGroupForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch(`/patients/groups/{{ group.pk }}/update/`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    // Update UI
+                    document.getElementById('groupName').textContent = data.group.name;
+                    document.getElementById('groupDescription').textContent = data.group.description || '—';
+                    document.getElementById('groupStatus').textContent = data.group.is_active ? 'Active' : 'Inactive';
+                    document.querySelector('.group-title-main').textContent = data.group.name;
+                    bootstrap.Modal.getInstance(document.getElementById('editGroupModal')).hide();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while updating the group.');
+            });
+        });
+
+        document.getElementById('servicePriceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            formData.append('group_id', {{ group.pk }});
+            
+            fetch('/patients/service-price-group/set/', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while setting the price.');
+            });
+        });
+
+        document.getElementById('labTestPriceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            formData.append('group_id', {{ group.pk }});
+            
+            fetch('/laboratory/test-pricing/set/', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while setting the price.');
+            });
         });
 
         // Generate individual invoices for group patients
@@ -861,5 +1907,271 @@
                     button.innerHTML = originalText;
                 });
         }
+
+        // Download Tests Modal Functions
+        function showDownloadTestsModal() {
+            const modal = new bootstrap.Modal(document.getElementById('downloadTestsModal'));
+            updateSelectedCount();
+            updateFilteredCount();
+            modal.show();
+        }
+
+        function filterTests() {
+            const dateFromFilter = document.getElementById('filterDateFrom').value;
+            const dateToFilter = document.getElementById('filterDateTo').value;
+            const patientFilter = document.getElementById('filterPatient').value.toLowerCase();
+            const categoryFilter = document.getElementById('filterCategory').value.toLowerCase();
+            
+            const testItems = document.querySelectorAll('.test-item');
+            let visibleCount = 0;
+            
+            testItems.forEach(item => {
+                const date = item.dataset.date;
+                const patient = item.dataset.patient;
+                const category = item.dataset.category;
+                
+                let showItem = true;
+                
+                // Date range filter
+                if (dateFromFilter || dateToFilter) {
+                    const itemDate = new Date(date);
+                    
+                    if (dateFromFilter) {
+                        const fromDate = new Date(dateFromFilter);
+                        showItem = itemDate >= fromDate;
+                    }
+                    
+                    if (showItem && dateToFilter) {
+                        const toDate = new Date(dateToFilter);
+                        toDate.setHours(23, 59, 59, 999); // Include the entire end date
+                        showItem = itemDate <= toDate;
+                    }
+                }
+                
+                // Patient name filter
+                if (showItem && patientFilter) {
+                    showItem = patient.includes(patientFilter);
+                }
+                
+                // Category filter
+                if (showItem && categoryFilter) {
+                    showItem = category.includes(categoryFilter);
+                }
+                
+                // Show/hide item
+                if (showItem) {
+                    item.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            updateFilteredCount(visibleCount);
+        }
+
+        function clearFilters() {
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            document.getElementById('filterPatient').value = '';
+            document.getElementById('filterCategory').value = '';
+            filterTests();
+        }
+
+        function updateFilteredCount(count = null) {
+            if (count === null) {
+                const testItems = document.querySelectorAll('.test-item');
+                count = Array.from(testItems).filter(item => item.style.display !== 'none').length;
+            }
+            document.getElementById('filteredCount').textContent = count;
+        }
+
+        function updateSelectedCount() {
+            const checkboxes = document.querySelectorAll('.test-checkbox:checked');
+            document.getElementById('selectedCount').textContent = checkboxes.length;
+        }
+
+        function toggleSelectAll() {
+            const headerCheckbox = document.getElementById('selectAllHeader');
+            const visibleTestItems = document.querySelectorAll('.test-item:not([style*="display: none"])');
+            
+            visibleTestItems.forEach(item => {
+                const checkbox = item.querySelector('.test-checkbox');
+                if (checkbox) checkbox.checked = headerCheckbox.checked;
+            });
+            
+            updateSelectedCount();
+        }
+
+        function selectAllTests() {
+            const visibleTestItems = document.querySelectorAll('.test-item:not([style*="display: none"])');
+            visibleTestItems.forEach(item => {
+                const checkbox = item.querySelector('.test-checkbox');
+                if (checkbox) checkbox.checked = true;
+            });
+            updateSelectedCount();
+            
+            // Update header checkbox
+            const headerCheckbox = document.getElementById('selectAllHeader');
+            const allVisibleChecked = Array.from(document.querySelectorAll('.test-item:not([style*="display: none"]) .test-checkbox')).every(cb => cb.checked);
+            headerCheckbox.checked = allVisibleChecked;
+        }
+
+        function deselectAllTests() {
+            const visibleTestItems = document.querySelectorAll('.test-item:not([style*="display: none"])');
+            visibleTestItems.forEach(item => {
+                const checkbox = item.querySelector('.test-checkbox');
+                if (checkbox) checkbox.checked = false;
+            });
+            updateSelectedCount();
+            
+            // Update header checkbox
+            document.getElementById('selectAllHeader').checked = false;
+        }
+
+        function selectCompletedTests() {
+            // First deselect all visible items
+            const visibleTestItems = document.querySelectorAll('.test-item:not([style*="display: none"])');
+            visibleTestItems.forEach(item => {
+                const checkbox = item.querySelector('.test-checkbox');
+                if (checkbox) checkbox.checked = false;
+            });
+            
+            // Then select only completed visible items
+            const completedVisibleItems = document.querySelectorAll('.test-item:not([style*="display: none"])[data-status="completed"]');
+            completedVisibleItems.forEach(item => {
+                const checkbox = item.querySelector('.test-checkbox');
+                if (checkbox) checkbox.checked = true;
+            });
+            
+            updateSelectedCount();
+            
+            // Update header checkbox
+            const headerCheckbox = document.getElementById('selectAllHeader');
+            const allVisibleChecked = Array.from(document.querySelectorAll('.test-item:not([style*="display: none"]) .test-checkbox')).every(cb => cb.checked);
+            headerCheckbox.checked = allVisibleChecked;
+        }
+
+        function downloadSelectedTests() {
+            const checkboxes = document.querySelectorAll('.test-checkbox:checked');
+            const selectedTests = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (selectedTests.length === 0) {
+                alert('Please select at least one test to download.');
+                return;
+            }
+
+            const format = document.querySelector('input[name="downloadFormat"]:checked').value;
+            
+            // Show processing overlay
+            showProcessingOverlay('Generating PDFs, please wait...');
+            
+            // Prepare JSON data for batch download
+            const requestData = {
+                test_ids: selectedTests,
+                format: format,
+                group_id: {{ group.pk }}
+            };
+            
+            // Send fetch request
+            fetch('/laboratory/batch-download-tests/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(requestData)
+            })
+            .then(response => {
+                if (response.ok) {
+                    // Create download link from blob
+                    return response.blob();
+                } else {
+                    return response.json();
+                }
+            })
+            .then(data => {
+                // Hide processing overlay
+                hideProcessingOverlay();
+                
+                if (data instanceof Blob) {
+                    // Create download link for ZIP file
+                    const url = window.URL.createObjectURL(data);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `lab_tests_${format}_${new Date().toISOString().slice(0,10).replace(/-/g,'')}_${new Date().toTimeString().slice(0,8).replace(/:/g,'')}.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    // Close modal after successful download
+                    bootstrap.Modal.getInstance(document.getElementById('downloadTestsModal')).hide();
+                } else {
+                    // Handle error response
+                    alert(data.error || 'Download failed');
+                }
+            })
+            .catch(error => {
+                // Hide processing overlay
+                hideProcessingOverlay();
+                
+                console.error('Download error:', error);
+                alert('Download failed. Please try again.');
+            });
+        }
+
+        function showProcessingOverlay(message) {
+            // Create overlay if it doesn't exist
+            let overlay = document.getElementById('processingOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'processingOverlay';
+                overlay.className = 'processing-overlay';
+                overlay.innerHTML = `
+                    <div class="processing-content">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <div class="processing-message">${message}</div>
+                        <div class="processing-subtitle">This may take a moment...</div>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+            } else {
+                overlay.querySelector('.processing-message').textContent = message;
+            }
+            overlay.style.display = 'flex';
+        }
+
+        function hideProcessingOverlay() {
+            const overlay = document.getElementById('processingOverlay');
+            if (overlay) {
+                overlay.style.display = 'none';
+            }
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Update selected count when checkboxes change
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('.test-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateSelectedCount);
+            });
+        });
     </script>
     {% endblock %}

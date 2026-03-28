@@ -1,7 +1,11 @@
+import os
+import shutil
+import datetime
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, FileResponse
+from django.conf import settings as django_settings
 from .models import ClinicSettings, EnabledModule
 from .forms import ClinicSettingsForm, ThemeCustomizationForm
 
@@ -156,3 +160,105 @@ def theme_customization_view(request):
         'settings': settings,
     }
     return render(request, 'clinic_settings/theme_customization.html', context)
+
+
+@login_required
+@user_passes_test(is_admin_or_superuser)
+def database_management_view(request):
+    """View for database export and import"""
+    db_path = django_settings.DATABASES['default']['NAME']
+    db_exists = os.path.exists(db_path)
+    db_size = os.path.getsize(db_path) if db_exists else 0
+    db_modified = datetime.datetime.fromtimestamp(os.path.getmtime(db_path)) if db_exists else None
+
+    # Find backup files
+    backup_dir = os.path.join(django_settings.BASE_DIR, 'db_backups')
+    backups = []
+    if os.path.exists(backup_dir):
+        for f in sorted(os.listdir(backup_dir), reverse=True):
+            if f.endswith('.sqlite3'):
+                fpath = os.path.join(backup_dir, f)
+                backups.append({
+                    'name': f,
+                    'size': os.path.getsize(fpath),
+                    'date': datetime.datetime.fromtimestamp(os.path.getmtime(fpath)),
+                })
+
+    context = {
+        'db_exists': db_exists,
+        'db_size': db_size,
+        'db_modified': db_modified,
+        'backups': backups[:10],
+    }
+    return render(request, 'clinic_settings/database_management.html', context)
+
+
+@login_required
+@user_passes_test(is_admin_or_superuser)
+def database_export_view(request):
+    """Download the SQLite database file"""
+    db_path = django_settings.DATABASES['default']['NAME']
+    if not os.path.exists(db_path):
+        messages.error(request, 'Database file not found.')
+        return redirect('clinic_settings:database')
+
+    timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+    filename = f'excellence_med_care_backup_{timestamp}.sqlite3'
+
+    response = FileResponse(open(db_path, 'rb'), content_type='application/x-sqlite3')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+@login_required
+@user_passes_test(is_admin_or_superuser)
+def database_import_view(request):
+    """Upload and replace the SQLite database file"""
+    if request.method != 'POST':
+        return redirect('clinic_settings:database')
+
+    uploaded_file = request.FILES.get('database_file')
+    if not uploaded_file:
+        messages.error(request, 'No file was uploaded.')
+        return redirect('clinic_settings:database')
+
+    if not uploaded_file.name.endswith('.sqlite3'):
+        messages.error(request, 'Invalid file type. Please upload a .sqlite3 file.')
+        return redirect('clinic_settings:database')
+
+    db_path = str(django_settings.DATABASES['default']['NAME'])
+
+    # Create backup directory
+    backup_dir = os.path.join(django_settings.BASE_DIR, 'db_backups')
+    os.makedirs(backup_dir, exist_ok=True)
+
+    # Backup current database before replacing
+    if os.path.exists(db_path):
+        timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+        backup_path = os.path.join(backup_dir, f'db_before_import_{timestamp}.sqlite3')
+        shutil.copy2(db_path, backup_path)
+
+    # Write uploaded file to a temp path first, then replace
+    temp_path = db_path + '.tmp'
+    try:
+        with open(temp_path, 'wb') as dest:
+            for chunk in uploaded_file.chunks():
+                dest.write(chunk)
+
+        # Basic validation: check it's a real SQLite file
+        with open(temp_path, 'rb') as f:
+            header = f.read(16)
+        if not header.startswith(b'SQLite format 3'):
+            os.remove(temp_path)
+            messages.error(request, 'The uploaded file is not a valid SQLite database.')
+            return redirect('clinic_settings:database')
+
+        # Replace the database
+        shutil.move(temp_path, db_path)
+        messages.success(request, 'Database imported successfully! A backup of the previous database was saved. Please restart the server for changes to take full effect.')
+    except Exception as e:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        messages.error(request, f'Error importing database: {str(e)}')
+
+    return redirect('clinic_settings:database')

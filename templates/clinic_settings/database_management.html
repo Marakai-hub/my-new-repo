@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}Database Management{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-database-fill me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Database Management</span>
+    </div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .db-page { max-width: 900px; margin: 0 auto; }
+    .db-card {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        padding: 28px;
+        margin-bottom: 24px;
+    }
+    .db-card-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .db-card-title i { color: var(--alafia-primary, #1B5E96); font-size: 20px; }
+    .db-stat { display: flex; gap: 30px; flex-wrap: wrap; margin-bottom: 18px; }
+    .db-stat-item {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 14px 20px;
+        min-width: 160px;
+        flex: 1;
+    }
+    .db-stat-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .db-stat-value { font-size: 18px; font-weight: 700; color: #1e293b; }
+    .db-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-db {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    .btn-db-export { background: #1B5E96; color: #fff; }
+    .btn-db-export:hover { background: #154a7a; color: #fff; }
+    .btn-db-import { background: #2E8B57; color: #fff; }
+    .btn-db-import:hover { background: #236b43; color: #fff; }
+    .import-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 10px;
+        padding: 30px;
+        text-align: center;
+        background: #f8fafc;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+    .import-zone:hover, .import-zone.dragover { border-color: #1B5E96; background: #e6f1fa; }
+    .import-zone i { font-size: 40px; color: #94a3b8; display: block; margin-bottom: 10px; }
+    .import-zone p { color: #64748b; margin: 0; font-size: 14px; }
+    .import-zone .file-name { color: #1B5E96; font-weight: 600; margin-top: 8px; }
+    .warning-box {
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-radius: 8px;
+        padding: 14px 18px;
+        color: #9a3412;
+        font-size: 13px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .warning-box i { color: #ea580c; font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .backup-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .backup-table th { text-align: left; padding: 10px 14px; color: #64748b; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #e2e8f0; }
+    .backup-table td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+    .backup-table tr:hover td { background: #f8fafc; }
+</style>
+
+<div class="db-page">
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Database Info & Export -->
+    <div class="db-card">
+        <div class="db-card-title"><i class="bi bi-database"></i> Current Database</div>
+        <div class="db-stat">
+            <div class="db-stat-item">
+                <div class="db-stat-label">File Size</div>
+                <div class="db-stat-value">{{ db_size|filesizeformat }}</div>
+            </div>
+            <div class="db-stat-item">
+                <div class="db-stat-label">Last Modified</div>
+                <div class="db-stat-value">{% if db_modified %}{{ db_modified|date:"M d, Y H:i" }}{% else %}—{% endif %}</div>
+            </div>
+            <div class="db-stat-item">
+                <div class="db-stat-label">Engine</div>
+                <div class="db-stat-value">SQLite 3</div>
+            </div>
+        </div>
+        <div class="db-actions">
+            <a href="{% url 'clinic_settings:database_export' %}" class="btn-db btn-db-export">
+                <i class="bi bi-download"></i> Export / Download Database
+            </a>
+        </div>
+    </div>
+
+    <!-- Import -->
+    <div class="db-card">
+        <div class="db-card-title"><i class="bi bi-upload"></i> Import Database</div>
+        <div class="warning-box">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>
+                <strong>Warning:</strong> Importing a database will <strong>replace all current data</strong>.
+                A backup of the current database will be saved automatically before the import.
+                Make sure you export/download your current database first if you need it.
+                After import, <strong>restart the server</strong> for changes to take full effect.
+            </div>
+        </div>
+        <form method="post" action="{% url 'clinic_settings:database_import' %}" enctype="multipart/form-data" id="importForm">
+            {% csrf_token %}
+            <div class="import-zone" id="dropZone" onclick="document.getElementById('dbFileInput').click();">
+                <i class="bi bi-cloud-arrow-up"></i>
+                <p>Click to browse or drag &amp; drop a <strong>.sqlite3</strong> file here</p>
+                <div class="file-name" id="fileName" style="display:none;"></div>
+                <input type="file" name="database_file" id="dbFileInput" accept=".sqlite3" style="display:none;">
+            </div>
+            <div style="margin-top: 16px; display: flex; align-items: center; gap: 14px;">
+                <button type="submit" class="btn-db btn-db-import" id="importBtn" disabled>
+                    <i class="bi bi-upload"></i> Import Database
+                </button>
+                <span id="importStatus" style="font-size:13px; color:#64748b;"></span>
+            </div>
+        </form>
+    </div>
+
+    <!-- Backups -->
+    {% if backups %}
+    <div class="db-card">
+        <div class="db-card-title"><i class="bi bi-clock-history"></i> Auto-Backups (Before Import)</div>
+        <table class="backup-table">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Size</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for backup in backups %}
+                <tr>
+                    <td><i class="bi bi-file-earmark-binary" style="color:#1B5E96;margin-right:6px;"></i>{{ backup.name }}</td>
+                    <td>{{ backup.size|filesizeformat }}</td>
+                    <td>{{ backup.date|date:"M d, Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('dbFileInput');
+    const fileName = document.getElementById('fileName');
+    const importBtn = document.getElementById('importBtn');
+    const importForm = document.getElementById('importForm');
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            fileName.textContent = this.files[0].name + ' (' + formatSize(this.files[0].size) + ')';
+            fileName.style.display = 'block';
+            importBtn.disabled = false;
+        }
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, function(e) {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+        });
+    });
+    dropZone.addEventListener('drop', function(e) {
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileName.textContent = files[0].name + ' (' + formatSize(files[0].size) + ')';
+            fileName.style.display = 'block';
+            importBtn.disabled = false;
+        }
+    });
+
+    importForm.addEventListener('submit', function(e) {
+        if (!confirm('Are you sure you want to import this database? This will REPLACE all current data. A backup will be saved automatically.')) {
+            e.preventDefault();
+            return;
+        }
+        importBtn.disabled = true;
+        importBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Importing...';
+        document.getElementById('importStatus').textContent = 'Please wait, this may take a moment...';
+    });
+
+    function formatSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+</script>
+{% endblock %}

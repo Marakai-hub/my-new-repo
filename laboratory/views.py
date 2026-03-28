@@ -8,7 +8,7 @@ from accounts.permissions import (
 )
 from django.db.models import Q, Count, Max
 from django.utils import timezone
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from .models import LabTest, LabTestRequest, LabTestResult, TestParameter, TestProfile, TestProfileParameter, ParameterResult, ParameterCategory, TestCategory
 from .forms import LabTestForm, LabTestRequestForm, LabTestResultForm, TestParameterForm, TestProfileForm, ParameterResultInlineFormSet
 

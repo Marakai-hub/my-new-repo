@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
+from django.db.models import Q
 
 
 # Available system modules that can be enabled/disabled
@@ -22,9 +23,15 @@ class EnabledModule(models.Model):
     Model to store which system modules are enabled.
     Only enabled modules will be shown in navigation and accessible.
     """
+    hospital = models.ForeignKey(
+        'tenants.Hospital',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='enabled_modules',
+    )
     module_name = models.CharField(
         max_length=50,
-        unique=True,
         choices=SYSTEM_MODULES,
         help_text="System module identifier"
     )
@@ -52,6 +59,7 @@ class EnabledModule(models.Model):
         verbose_name = "Enabled Module"
         verbose_name_plural = "Enabled Modules"
         ordering = ['order', 'display_name']
+        unique_together = ('hospital', 'module_name')
 
     def __str__(self):
         status = "✓" if self.is_enabled else "✗"
@@ -61,16 +69,17 @@ class EnabledModule(models.Model):
     def is_module_enabled(cls, module_name):
         """Check if a specific module is enabled"""
         try:
-            module = cls.objects.get(module_name=module_name)
+            module = cls.objects.get(module_name=module_name, hospital__isnull=True)
             return module.is_enabled
         except cls.DoesNotExist:
-            # If module doesn't exist in DB, default to enabled
             return True
+        except cls.MultipleObjectsReturned:
+            return cls.objects.filter(module_name=module_name, hospital__isnull=True, is_enabled=True).exists()
 
     @classmethod
     def get_enabled_modules(cls):
         """Get list of enabled module names"""
-        return list(cls.objects.filter(is_enabled=True).values_list('module_name', flat=True))
+        return list(cls.objects.filter(is_enabled=True, hospital__isnull=True).values_list('module_name', flat=True))
 
     @classmethod
     def initialize_modules(cls):
@@ -90,6 +99,7 @@ class EnabledModule(models.Model):
         for idx, (module_name, display_name) in enumerate(SYSTEM_MODULES):
             cls.objects.get_or_create(
                 module_name=module_name,
+                hospital=None,
                 defaults={
                     'display_name': display_name,
                     'is_enabled': True,

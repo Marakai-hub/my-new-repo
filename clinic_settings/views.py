@@ -42,7 +42,7 @@ def modules_management_view(request):
     
     if request.method == 'POST':
         # Get all module checkboxes from form
-        for module in EnabledModule.objects.all():
+        for module in EnabledModule.objects.filter(hospital__isnull=True):
             is_enabled = request.POST.get(f'module_{module.module_name}') == 'on'
             if module.is_enabled != is_enabled:
                 module.is_enabled = is_enabled
@@ -51,7 +51,7 @@ def modules_management_view(request):
         messages.success(request, 'Module settings updated successfully!')
         return redirect('clinic_settings:modules')
     
-    modules = EnabledModule.objects.all().order_by('order')
+    modules = EnabledModule.objects.filter(hospital__isnull=True).order_by('order')
     
     context = {
         'modules': modules,
@@ -68,7 +68,7 @@ def toggle_module_ajax(request):
         is_enabled = request.POST.get('is_enabled') == 'true'
         
         try:
-            module = EnabledModule.objects.get(module_name=module_name)
+            module = EnabledModule.objects.get(module_name=module_name, hospital__isnull=True)
             module.is_enabled = is_enabled
             module.save()
             return JsonResponse({'success': True, 'is_enabled': module.is_enabled})

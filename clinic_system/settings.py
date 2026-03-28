@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'pharmacy',
     'staff_management',
     'budget',
+    'tenants',
 ]
 
 MIDDLEWARE = [

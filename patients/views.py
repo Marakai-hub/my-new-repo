@@ -165,15 +165,17 @@ def patient_detail(request, patient_id):
     else:
         assessments = []  # Non-clinical staff can't see assessments
     
-    # Get billing information (invoices) - only if user has billing access
+    # Get billing information (invoices & payments) - only if user has billing access
     invoices = []
     draft_invoices = []
+    payments = []
     if has_app_access(user, 'billing'):
         try:
-            from billing.models import Invoice
+            from billing.models import Invoice, Payment
             invoices = Invoice.objects.filter(patient=patient).order_by('-issue_date')[:5]
             # Get draft invoices separately for easy access
             draft_invoices = Invoice.objects.filter(patient=patient, status='draft').order_by('-created_at')
+            payments = Payment.objects.filter(patient=patient).select_related('invoice', 'processed_by').order_by('-payment_date')[:10]
         except ImportError:
             pass
     
@@ -243,6 +245,7 @@ def patient_detail(request, patient_id):
         'documents': documents,
         'invoices': invoices,
         'draft_invoices': draft_invoices,
+        'payments': payments,
         'barcode_data': barcode_data,
         'active_tab': 'overview',
         'lab_results': lab_results,

@@ -166,46 +166,54 @@
         </div>
     </div>
         
-    <!-- Group Details -->
+    <!-- Group Details - Compact Header with Stats and Actions -->
     <div class="col-lg-8 mb-4">
         {% if selected_group %}
-            <div class="card mb-3">
-                <div class="card-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-diagram-3"></i> {{ selected_group.name }}
+            <!-- Group Header Card -->
+            <div class="card mb-4">
+                <div class="card-header py-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-diagram-3 fs-4"></i>
+                            <span class="fw-semibold fs-5">{{ selected_group.name }}</span>
+                            {% if selected_group.description %}
+                            <small class="text-muted d-none d-md-inline">| {{ selected_group.description|truncatewords:6 }}</small>
+                            {% endif %}
                         </div>
-                        <a href="{% url 'patients:patient_group_list' %}" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-pencil"></i> Edit
-                        </a>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'patients:patient_group_detail' selected_group.id %}" class="btn btn-primary">
+                                <i class="bi bi-eye"></i> View Full Details
+                            </a>
+                            <a href="{% url 'patients:patient_group_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body">
-                    {% if selected_group.description %}
-                    <p class="text-muted mb-3">{{ selected_group.description }}</p>
-                    {% endif %}
-                    <div class="row">
-                        <div class="col-md-3 mb-2">
-                            <div class="text-center p-2 bg-light rounded">
-                                <div class="h5 mb-0 text-primary">{{ group_stats.total_patients }}</div>
+                <div class="card-body py-3">
+                    <!-- Stats Row -->
+                    <div class="row g-3">
+                        <div class="col-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="h5 mb-1 text-primary">{{ group_stats.total_patients }}</div>
                                 <small class="text-muted">Total Patients</small>
                             </div>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <div class="text-center p-2 bg-light rounded">
-                                <div class="h5 mb-0 text-success">{{ group_stats.active_patients }}</div>
+                        <div class="col-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="h5 mb-1 text-success">{{ group_stats.active_patients }}</div>
                                 <small class="text-muted">Active</small>
                             </div>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <div class="text-center p-2 bg-light rounded">
-                                <div class="h5 mb-0 text-warning">{{ group_stats.service_prices_set }}</div>
+                        <div class="col-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="h5 mb-1 text-warning">{{ group_stats.service_prices_set }}</div>
                                 <small class="text-muted">Services</small>
                             </div>
                         </div>
-                        <div class="col-md-3 mb-2">
-                            <div class="text-center p-2 bg-light rounded">
-                                <div class="h5 mb-0 text-info">{{ group_stats.lab_test_prices_set }}</div>
+                        <div class="col-3">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="h5 mb-1 text-info">{{ group_stats.lab_test_prices_set }}</div>
                                 <small class="text-muted">Lab Tests</small>
                             </div>
                         </div>
@@ -213,131 +221,55 @@
                 </div>
             </div>
             
-            <!-- Service Pricing -->
-            <div class="card mb-3">
-                <div class="card-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div><i class="bi bi-currency-dollar"></i> Service Pricing</div>
-                        <a href="{% url 'patients:service_price_group_list' %}" class="btn btn-sm btn-primary">
-                            <i class="bi bi-pencil"></i> Edit Prices
-                        </a>
-                    </div>
-                </div>
-                <div class="card-body">
-                    {% if service_prices %}
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Service</th>
-                                    <th>Default</th>
-                                    <th>Group Price</th>
-                                    <th>Discount</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in service_prices %}
-                                <tr>
-                                    <td>
-                                        <strong>{{ item.service.name }}</strong>
-                                        <br><small class="text-muted">{{ item.service.get_category_display }}</small>
-                                    </td>
-                                    <td><span class="price-badge price-default">UGX {{ item.default_price }}</span></td>
-                                    <td>
-                                        <span class="price-badge {% if item.has_custom %}price-custom{% else %}price-default{% endif %}">
-                                            UGX {{ item.price }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {% if item.has_custom and item.discount_percent != 0 %}
-                                            <span class="discount-badge">
-                                                {% if item.discount_percent > 0 %}-{{ item.discount_percent }}%{% else %}+{{ item.discount_percent|floatformat:1|cut:"-" }}%{% endif %}
-                                            </span>
-                                        {% else %}
-                                            <span class="text-muted">—</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if item.has_custom %}
-                                            <span class="badge bg-success">Custom</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary">Default</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <div class="text-center py-4">
-                        <i class="bi bi-inbox" style="font-size: 3rem; color: var(--alafia-secondary);"></i>
-                        <p class="text-muted mt-3">No services available</p>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <!-- Lab Test Pricing -->
-            <div class="card mb-3">
-                <div class="card-header">
+            <!-- Lab Test Pricing - Full Width -->
+            <div class="card">
+                <div class="card-header py-3">
                     <div class="d-flex justify-content-between align-items-center">
                         <div><i class="bi bi-cash-coin"></i> Lab Test Pricing</div>
-                        <a href="{% url 'laboratory:lab_test_price_group_list' %}" class="btn btn-sm btn-primary">
+                        <a href="{% url 'laboratory:lab_test_price_group_list' %}" class="btn btn-primary">
                             <i class="bi bi-pencil"></i> Edit Prices
                         </a>
                     </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
                     {% if lab_test_prices %}
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Lab Test</th>
-                                    <th>Default</th>
-                                    <th>Group Price</th>
-                                    <th>Discount</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in lab_test_prices %}
-                                <tr>
-                                    <td>
-                                        <strong>{{ item.lab_test.name }}</strong>
-                                        <br><small class="text-muted">{{ item.lab_test.get_category_display }}</small>
-                                    </td>
-                                    <td><span class="price-badge price-default">{{ item.lab_test.currency }} {{ item.default_price }}</span></td>
-                                    <td>
-                                        <span class="price-badge {% if item.has_custom %}price-custom{% else %}price-default{% endif %}">
-                                            {{ item.lab_test.currency }} {{ item.price }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {% if item.has_custom and item.discount_percent != 0 %}
-                                            <span class="discount-badge">
-                                                {% if item.discount_percent > 0 %}-{{ item.discount_percent }}%{% else %}+{{ item.discount_percent|floatformat:1|cut:"-" }}%{% endif %}
-                                            </span>
-                                        {% else %}
-                                            <span class="text-muted">—</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if item.has_custom %}
-                                            <span class="badge bg-success">Custom</span>
-                                        {% else %}
-                                            <span class="badge bg-secondary">Default</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th class="py-3 px-3">Lab Test</th>
+                                <th class="py-3 px-3 text-end">Default Price</th>
+                                <th class="py-3 px-3 text-end">Group Price</th>
+                                <th class="py-3 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in lab_test_prices %}
+                            <tr>
+                                <td class="py-3 px-3">
+                                    <strong>{{ item.lab_test.name }}</strong>
+                                    <br><small class="text-muted">{{ item.lab_test.get_category_display }}</small>
+                                </td>
+                                <td class="py-3 px-3 text-end">
+                                    <span class="price-badge price-default">{{ item.lab_test.currency }} {{ item.default_price }}</span>
+                                </td>
+                                <td class="py-3 px-3 text-end">
+                                    <span class="price-badge {% if item.has_custom %}price-custom{% else %}price-default{% endif %}">
+                                        {{ item.lab_test.currency }} {{ item.price }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 text-center">
+                                    {% if item.has_custom %}
+                                        <span class="badge bg-success">Custom</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Default</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                     {% else %}
-                    <div class="text-center py-4">
+                    <div class="text-center py-5">
                         <i class="bi bi-inbox" style="font-size: 3rem; color: var(--alafia-secondary);"></i>
                         <p class="text-muted mt-3">No lab tests available</p>
                     </div>

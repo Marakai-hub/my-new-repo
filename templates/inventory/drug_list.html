@@ -21,23 +21,26 @@
 {% endblock %}
 
 {% block content %}
-<div class="card">
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Drugs Inventory</h6>
+    </div>
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-light">
+            <table class="table table-hover table-sm" id="drugsTable" style="border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <thead style="background: var(--alafia-gradient); color: white;">
                     <tr>
-                        <th>Name</th>
-                        <th>ATC Code</th>
-                        <th>Barcode</th>
-                        <th>Manufacturer</th>
-                        <th>Batch</th>
-                        <th>Expiry</th>
-                        <th>Quantity</th>
-                        <th>Unit Price</th>
-                        <th>Currency</th>
-                        <th>Country</th>
-                        <th>Supplier</th>
+                        <th onclick="sortDrugTable(0)" style="cursor: pointer; user-select: none;">Name <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(1)" style="cursor: pointer; user-select: none;">ATC Code <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(2)" style="cursor: pointer; user-select: none;">Barcode <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(3)" style="cursor: pointer; user-select: none;">Manufacturer <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(4)" style="cursor: pointer; user-select: none;">Batch <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(5)" style="cursor: pointer; user-select: none;">Expiry <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(6)" style="cursor: pointer; user-select: none;">Quantity <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(7)" style="cursor: pointer; user-select: none;">Unit Price <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(8)" style="cursor: pointer; user-select: none;">Currency <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(9)" style="cursor: pointer; user-select: none;">Country <i class="bi bi-arrow-down-up text-light"></i></th>
+                        <th onclick="sortDrugTable(10)" style="cursor: pointer; user-select: none;">Supplier <i class="bi bi-arrow-down-up text-light"></i></th>
                         <th class="text-center">Actions</th>
                     </tr>
                 </thead>
@@ -59,13 +62,13 @@
                         <td>{{ drug.currency }}</td>
                         <td>{{ drug.country }}</td>
                         <td>{{ drug.supplier }}</td>
-                        <td class="text-center">
+                        <td class="text-center" style="width: 120px; padding: 0.25rem;">
                             <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-sm btn-success" onclick="openSaleModal({{ drug.id }}, '{{ drug.name|escapejs }}', {{ drug.unit_price }}, '{{ drug.currency|escapejs }}', {{ drug.quantity }})" title="Record Sale">
-                                    <i class="bi bi-cash-coin"></i> Sale
+                                <button type="button" class="btn btn-sm btn-link text-success p-1" onclick="openSaleModal({{ drug.id }}, '{{ drug.name|escapejs }}', {{ drug.unit_price }}, '{{ drug.currency|escapejs }}', {{ drug.quantity }})" title="Record Sale">
+                                    <i class="bi bi-cash-coin"></i>
                                 </button>
-                                <a href="{% url 'inventory:drug_edit' drug.pk %}" class="btn btn-sm btn-warning" title="Edit Drug">
-                                    <i class="bi bi-pencil"></i> Edit
+                                <a href="{% url 'inventory:drug_edit' drug.pk %}" class="btn btn-sm btn-link text-primary p-1" title="Edit Drug">
+                                    <i class="bi bi-pencil"></i>
                                 </a>
                             </div>
                         </td>

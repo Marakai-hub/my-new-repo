@@ -1372,7 +1372,7 @@
                         {% if user.role == 'admin' or user.role == 'manager' %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'patients:patient_group_dashboard_home' %}">
-                                <i class="bi bi-speedometer2"></i><span>Group Management</span>
+                                <i class="bi bi-speedometer2"></i><span>Group</span>
                             </a>
                         </li>
                         {% endif %}
@@ -1405,11 +1405,11 @@
                         
                         <!-- Service Management - Admin/Manager Only -->
                         {% if user.role == 'admin' or user.role == 'manager' %}
-                        <li class="nav-item">
+                        <!-- <li class="nav-item">
                             <a class="nav-link" href="{% url 'appointments:service_list' %}">
                                 <i class="bi bi-grid-3x3-gap"></i><span>Services</span>
                             </a>
-                        </li>
+                        </li> -->
                         {% endif %}
                         
                         <!-- Medical Records Module -->

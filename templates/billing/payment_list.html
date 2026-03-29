@@ -179,23 +179,39 @@
     </div>
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-bordered" width="100%" cellspacing="0">
-                <thead>
+            <table class="table table-hover table-sm" id="paymentsTable" style="border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <thead style="background: var(--alafia-gradient); color: white;">
                     <tr>
-                        <th>Payment ID</th>
-                        <th>Date</th>
-                        <th>Patient</th>
-                        <th>Invoice</th>
-                        <th>Amount</th>
-                        <th>Method</th>
-                        <th>Status</th>
-                        <th>Reference</th>
+                        <th onclick="sortPaymentTable(0)" style="cursor: pointer; user-select: none;">
+                            Payment ID <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(1)" style="cursor: pointer; user-select: none;">
+                            Date <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(2)" style="cursor: pointer; user-select: none;">
+                            Patient <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(3)" style="cursor: pointer; user-select: none;">
+                            Invoice <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(4)" style="cursor: pointer; user-select: none;">
+                            Amount <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(5)" style="cursor: pointer; user-select: none;">
+                            Method <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(6)" style="cursor: pointer; user-select: none;">
+                            Status <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
+                        <th onclick="sortPaymentTable(7)" style="cursor: pointer; user-select: none;">
+                            Reference <i class="bi bi-arrow-down-up text-light"></i>
+                        </th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for payment in payments %}
-                    <tr>
+                    <tr class="{% if payment.status == 'refunded' %}table-warning{% elif payment.status == 'completed' %}table-success{% endif %}">
                         <td>
                             <strong>{{ payment.payment_id }}</strong>
                         </td>
@@ -238,18 +254,18 @@
                                 <span class="text-muted">-</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="text-center" style="width: 120px; padding: 0.25rem;">
                             <div class="btn-group" role="group">
                                 <a href="{% url 'billing:payment_receipt' payment.id %}" 
-                                   class="btn btn-sm btn-outline-primary" title="View Receipt" target="_blank">
+                                   class="btn btn-sm btn-link text-muted p-1" title="View Receipt" target="_blank">
                                     <i class="bi bi-receipt"></i>
                                 </a>
-                                <button class="btn btn-sm btn-outline-info" 
+                                <button class="btn btn-sm btn-link text-muted p-1" 
                                         onclick="viewPaymentDetails({{ payment.id }})" title="View Details">
                                     <i class="bi bi-eye"></i>
                                 </button>
                                 {% if payment.status == 'pending' %}
-                                <button class="btn btn-sm btn-outline-success" 
+                                <button class="btn btn-sm btn-link text-success p-1" 
                                         onclick="markAsCompleted({{ payment.id }})" title="Mark Completed">
                                     <i class="bi bi-check-circle"></i>
                                 </button>

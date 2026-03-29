@@ -32,35 +32,61 @@ from django.urls import reverse
 def billing_dashboard(request):
     from django.utils import timezone
     from django.db.models import Count
+    from .models import GroupInvoice, GroupPayment
     
     # Calculate key metrics
     today = timezone.now().date()
     current_month = today.replace(day=1)
     
-    # Monthly revenue
+    # Regular invoice metrics
     monthly_revenue = Payment.objects.filter(
         status='completed', 
         payment_date__gte=current_month
     ).aggregate(Sum('amount'))['amount__sum'] or 0
     
-    # Outstanding amount (sent + overdue invoices)
+    # Add group payments to monthly revenue
+    group_monthly_revenue = GroupPayment.objects.filter(
+        status='completed',
+        payment_date__gte=current_month
+    ).aggregate(Sum('amount'))['amount__sum'] or 0
+    total_monthly_revenue = monthly_revenue + group_monthly_revenue
+    
+    # Outstanding amount (sent + overdue invoices) - regular invoices
     outstanding_amount = Invoice.objects.filter(
         status__in=['sent', 'overdue']
     ).aggregate(Sum('total_amount'))['total_amount__sum'] or 0
     
-    # Daily payments
+    # Add group invoices outstanding amount
+    group_outstanding = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue']
+    ).aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+    total_outstanding = outstanding_amount + group_outstanding
+    
+    # Daily payments - regular
     daily_payments = Payment.objects.filter(
         status='completed',
         payment_date=today
     ).aggregate(Sum('amount'))['amount__sum'] or 0
     
-    # Overdue count
-    overdue_count = Invoice.objects.filter(status='overdue').count()
+    # Daily group payments
+    group_daily_payments = GroupPayment.objects.filter(
+        status='completed',
+        payment_date__date=today
+    ).aggregate(Sum('amount'))['amount__sum'] or 0
+    total_daily_payments = daily_payments + group_daily_payments
     
-    # Combined recent and draft invoices (last 15)
+    # Overdue count - regular + group
+    overdue_count = Invoice.objects.filter(status='overdue').count()
+    group_overdue_count = GroupInvoice.objects.filter(status='overdue').count()
+    total_overdue_count = overdue_count + group_overdue_count
+    
+    # Combined recent and draft invoices (last 15) - include group invoices
     all_invoices = Invoice.objects.select_related('patient').order_by('-created_at')[:15]
     
-    # Payment methods summary for current month
+    # Recent group invoices
+    recent_group_invoices = GroupInvoice.objects.select_related('patient_group', 'created_by').order_by('-created_at')[:5]
+    
+    # Payment methods summary for current month - combine regular and group
     payment_methods_data = Payment.objects.filter(
         status='completed',
         payment_date__gte=current_month
@@ -68,8 +94,17 @@ def billing_dashboard(request):
         total=Sum('amount')
     ).order_by('-total')
     
-    # Overdue invoices
+    # Group payment methods (mapped to similar categories)
+    group_payment_methods = GroupPayment.objects.filter(
+        status='completed',
+        payment_date__gte=current_month
+    ).values('payment_method').annotate(
+        total=Sum('amount')
+    )
+    
+    # Overdue invoices - combine regular and group
     overdue_invoices = Invoice.objects.filter(status='overdue').select_related('patient')[:5]
+    overdue_group_invoices = GroupInvoice.objects.filter(status='overdue').select_related('patient_group')[:5]
     
     # Insurance claims summary
     insurance_claims_summary = {
@@ -79,7 +114,7 @@ def billing_dashboard(request):
         'denied': InsuranceClaim.objects.filter(status='denied').count(),
     }
     
-    # Revenue chart data (last 6 months)
+    # Revenue chart data (last 6 months) - include both regular and group payments
     import json
     revenue_chart_labels = []
     revenue_chart_data = []
@@ -87,24 +122,48 @@ def billing_dashboard(request):
         month_date = (current_month - timedelta(days=32*i)).replace(day=1)
         next_month = (month_date + timedelta(days=32)).replace(day=1)
         
+        # Regular payments
         month_revenue = Payment.objects.filter(
             status='completed',
             payment_date__gte=month_date,
             payment_date__lt=next_month
         ).aggregate(Sum('amount'))['amount__sum'] or 0
         
+        # Group payments
+        group_month_revenue = GroupPayment.objects.filter(
+            status='completed',
+            payment_date__gte=month_date,
+            payment_date__lt=next_month
+        ).aggregate(Sum('amount'))['amount__sum'] or 0
+        
+        total_month_revenue = month_revenue + group_month_revenue
+        
         revenue_chart_labels.append(month_date.strftime('%b %Y'))
-        revenue_chart_data.append(float(month_revenue))
+        revenue_chart_data.append(float(total_month_revenue))
 
-    # Aging buckets chart data
+    # Aging buckets chart data - include both regular and group invoices
     aging_labels = ['Current', '1-30 Days', '31-60 Days', '61-90 Days', '90+ Days']
-    aging_data = [
-        float(Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
-        float(Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
-        float(Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
-        float(Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
-        float(Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
+    
+    # Regular invoice aging
+    regular_aging = [
+        Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
     ]
+    
+    # Group invoice aging
+    group_aging = [
+        GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+    ]
+    
+    # Combine aging data
+    aging_data = [float(regular_aging[i] + group_aging[i]) for i in range(5)]
 
     # Payment method doughnut chart data
     method_labels = []
@@ -113,6 +172,16 @@ def billing_dashboard(request):
         label = dict(Payment.PAYMENT_METHODS).get(entry['payment_method'], entry['payment_method'])
         method_labels.append(label)
         method_data.append(float(entry['total']))
+    
+    # Add group payment methods
+    for entry in group_payment_methods:
+        label = dict(GroupPayment.PAYMENT_METHODS).get(entry['payment_method'], entry['payment_method'])
+        if label not in method_labels:
+            method_labels.append(label + ' (Group)')
+            method_data.append(float(entry['total']))
+        else:
+            idx = method_labels.index(label)
+            method_data[idx] += float(entry['total'])
 
     # Recent audit log entries
     recent_audit = BillingAuditLog.objects.select_related('performed_by', 'invoice', 'payment').order_by('-timestamp')[:10]
@@ -120,7 +189,7 @@ def billing_dashboard(request):
     # ---- SERVICE STATISTICS ----
     from django.db.models import Avg, Max, Min
 
-    # All-time top services by total revenue
+    # All-time top services by total revenue (includes both regular and group invoices)
     svc_alltime = (
         InvoiceLineItem.objects
         .values('service__name', 'description')
@@ -223,14 +292,24 @@ def billing_dashboard(request):
     # Active patients for invoice creation
     active_patients = Patient.objects.filter(is_active=True).order_by('first_name', 'last_name')
     
+    # Group invoice statistics for dashboard
+    group_stats = {
+        'total_group_invoices': GroupInvoice.objects.count(),
+        'group_outstanding': group_outstanding,
+        'group_overdue_count': group_overdue_count,
+        'group_monthly_revenue': group_monthly_revenue,
+    }
+    
     context = {
-        'monthly_revenue': monthly_revenue,
-        'outstanding_amount': outstanding_amount,
-        'daily_payments': daily_payments,
-        'overdue_count': overdue_count,
-        'recent_invoices': all_invoices,  # Combined recent and draft
+        'monthly_revenue': total_monthly_revenue,
+        'outstanding_amount': total_outstanding,
+        'daily_payments': total_daily_payments,
+        'overdue_count': total_overdue_count,
+        'recent_invoices': all_invoices,
+        'recent_group_invoices': recent_group_invoices,
         'payment_methods_data': payment_methods_data,
         'overdue_invoices': overdue_invoices,
+        'overdue_group_invoices': overdue_group_invoices,
         'insurance_claims_summary': insurance_claims_summary,
         'revenue_chart_labels': json.dumps(revenue_chart_labels),
         'revenue_chart_data': json.dumps(revenue_chart_data),
@@ -252,6 +331,7 @@ def billing_dashboard(request):
         'svc_trend_datasets': svc_trend_chart_datasets,
         'active_patients': active_patients,
         'modal_active_patients': active_patients,
+        'group_stats': group_stats,
     }
     return render(request, 'billing/billing_dashboard.html', context)
 
@@ -492,6 +572,8 @@ def invoice_create_full_ajax(request):
 
 @login_required
 def invoice_list(request):
+    from .models import GroupInvoice
+    
     # Get all invoices for statistics (before filtering)
     all_invoices = Invoice.objects.select_related('patient').all()
     
@@ -522,6 +604,27 @@ def invoice_list(request):
     
     stats['paid_amount'] = paid_amount
     stats['outstanding_amount'] = outstanding_amount
+    
+    # Group invoice statistics
+    group_invoices = GroupInvoice.objects.all()
+    group_stats = {
+        'total_group_invoices': group_invoices.count(),
+        'group_total_amount': group_invoices.aggregate(total=Sum('total_amount'))['total'] or 0,
+        'group_draft_count': group_invoices.filter(status='draft').count(),
+        'group_sent_count': group_invoices.filter(status='sent').count(),
+        'group_paid_count': group_invoices.filter(status='paid').count(),
+        'group_overdue_count': group_invoices.filter(status='overdue').count(),
+        'group_outstanding': group_invoices.filter(status__in=['sent', 'overdue']).aggregate(
+            total=Sum('total_amount'))['total'] or 0,
+    }
+    
+    # Combined statistics
+    combined_stats = {
+        'total_all_invoices': stats['total_invoices'] + group_stats['total_group_invoices'],
+        'total_all_amount': stats['total_amount'] + group_stats['group_total_amount'],
+        'total_outstanding': stats['outstanding_amount'] + group_stats['group_outstanding'],
+        'total_overdue': stats['overdue_count'] + group_stats['group_overdue_count'],
+    }
     
     # Now filter invoices for the list display
     invoices = all_invoices
@@ -578,6 +681,8 @@ def invoice_list(request):
         'page_size': pagination_data['page_size'],
         'query_string': pagination_data['query_string'],
         'stats': stats,
+        'group_stats': group_stats,
+        'combined_stats': combined_stats,
         'total_amount': stats['total_amount'],
         'total_paid': stats['paid_amount'],
         'total_outstanding': stats['outstanding_amount'],
@@ -1187,9 +1292,12 @@ def payment_receipt_pdf(request, pk):
 
 @login_required
 def invoice_aging_report(request):
+    from .models import GroupInvoice
+    
     # Calculate aging buckets
     today = date.today()
     
+    # Regular invoices
     current_invoices = Invoice.objects.filter(
         status__in=['sent', 'overdue'],
         due_date__gte=today
@@ -1218,17 +1326,63 @@ def invoice_aging_report(request):
         due_date__lt=today - timedelta(days=90)
     )
     
+    # Group invoices
+    group_current = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue'],
+        due_date__gte=today
+    )
+    
+    group_1_30 = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue'],
+        due_date__lt=today,
+        due_date__gte=today - timedelta(days=30)
+    )
+    
+    group_31_60 = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue'],
+        due_date__lt=today - timedelta(days=30),
+        due_date__gte=today - timedelta(days=60)
+    )
+    
+    group_61_90 = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue'],
+        due_date__lt=today - timedelta(days=60),
+        due_date__gte=today - timedelta(days=90)
+    )
+    
+    group_90_plus = GroupInvoice.objects.filter(
+        status__in=['sent', 'overdue'],
+        due_date__lt=today - timedelta(days=90)
+    )
+    
+    # Combined totals
+    current_total = (current_invoices.aggregate(Sum('total_amount'))['total_amount__sum'] or 0) + \
+                    (group_current.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+    overdue_1_30_total = (overdue_1_30.aggregate(Sum('total_amount'))['total_amount__sum'] or 0) + \
+                         (group_1_30.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+    overdue_31_60_total = (overdue_31_60.aggregate(Sum('total_amount'))['total_amount__sum'] or 0) + \
+                          (group_31_60.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+    overdue_61_90_total = (overdue_61_90.aggregate(Sum('total_amount'))['total_amount__sum'] or 0) + \
+                          (group_61_90.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+    overdue_90_plus_total = (overdue_90_plus.aggregate(Sum('total_amount'))['total_amount__sum'] or 0) + \
+                            (group_90_plus.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+    
     context = {
         'current_invoices': current_invoices,
         'overdue_1_30': overdue_1_30,
         'overdue_31_60': overdue_31_60,
         'overdue_61_90': overdue_61_90,
         'overdue_90_plus': overdue_90_plus,
-        'current_total': current_invoices.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'overdue_1_30_total': overdue_1_30.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'overdue_31_60_total': overdue_31_60.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'overdue_61_90_total': overdue_61_90.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'overdue_90_plus_total': overdue_90_plus.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+        'group_current': group_current,
+        'group_1_30': group_1_30,
+        'group_31_60': group_31_60,
+        'group_61_90': group_61_90,
+        'group_90_plus': group_90_plus,
+        'current_total': current_total,
+        'overdue_1_30_total': overdue_1_30_total,
+        'overdue_31_60_total': overdue_31_60_total,
+        'overdue_61_90_total': overdue_61_90_total,
+        'overdue_90_plus_total': overdue_90_plus_total,
     }
     return render(request, 'billing/invoice_aging_report.html', context)
 
@@ -1657,6 +1811,7 @@ def payment_refund(request, pk):
 def billing_reports(request):
     """Comprehensive billing reports: revenue by service, aging summary, payment methods."""
     from django.db.models import Count, Avg
+    from .models import GroupInvoice, GroupPayment
     import json
 
     today = date.today()
@@ -1674,51 +1829,76 @@ def billing_reports(request):
     for svc in revenue_by_service:
         svc['balance_total'] = (svc['total'] or 0) - (svc['paid_total'] or 0)
 
-    # Monthly totals for last 12 months
+    # Monthly totals for last 12 months - include both regular and group payments
     monthly_totals = []
     for i in range(11, -1, -1):
         m_start = (current_month - timedelta(days=32 * i)).replace(day=1)
         m_end = (m_start + timedelta(days=32)).replace(day=1)
-        rev = Payment.objects.filter(status='completed', payment_date__gte=m_start, payment_date__lt=m_end).aggregate(Sum('amount'))['amount__sum'] or 0
-        monthly_totals.append({'month': m_start.strftime('%b %Y'), 'revenue': float(rev)})
+        # Regular payments
+        regular_rev = Payment.objects.filter(status='completed', payment_date__gte=m_start, payment_date__lt=m_end).aggregate(Sum('amount'))['amount__sum'] or 0
+        # Group payments
+        group_rev = GroupPayment.objects.filter(status='completed', payment_date__gte=m_start, payment_date__lt=m_end).aggregate(Sum('amount'))['amount__sum'] or 0
+        monthly_totals.append({'month': m_start.strftime('%b %Y'), 'revenue': float(regular_rev + group_rev)})
 
-    # Payment method breakdown (all-time)
+    # Payment method breakdown (all-time) - combine regular and group payments
     method_breakdown = (
         Payment.objects.filter(status='completed')
         .values('payment_method')
         .annotate(total=Sum('amount'), count=Count('id'))
         .order_by('-total')
     )
-    method_breakdown_display = [
-        {
+    method_breakdown_display = []
+    for m in method_breakdown:
+        method_breakdown_display.append({
             'method': dict(Payment.PAYMENT_METHODS).get(m['payment_method'], m['payment_method']),
             'total': float(m['total']),
             'count': m['count'],
-        }
-        for m in method_breakdown
-    ]
+        })
+    
+    # Add group payment methods
+    group_methods = GroupPayment.objects.filter(status='completed').values('payment_method').annotate(total=Sum('amount'), count=Count('id'))
+    for gm in group_methods:
+        method_name = dict(GroupPayment.PAYMENT_METHODS).get(gm['payment_method'], gm['payment_method'])
+        # Check if method already exists
+        existing = next((m for m in method_breakdown_display if m['method'] == method_name), None)
+        if existing:
+            existing['total'] += float(gm['total'])
+            existing['count'] += gm['count']
+        else:
+            method_breakdown_display.append({
+                'method': method_name,
+                'total': float(gm['total']),
+                'count': gm['count'],
+            })
+    # Re-sort by total
+    method_breakdown_display.sort(key=lambda x: x['total'], reverse=True)
 
-    # Aging summary
+    # Aging summary - include both regular and group invoices
     aging_summary = {
         'current': {
             'invoices': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today),
-            'total': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+            'total': (Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0) +
+                     (GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__gte=today).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
         },
         'overdue_1_30': {
             'invoices': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)),
-            'total': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+            'total': (Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0) +
+                     (GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today, due_date__gte=today - timedelta(days=30)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
         },
         'overdue_31_60': {
             'invoices': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)),
-            'total': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+            'total': (Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0) +
+                     (GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=30), due_date__gte=today - timedelta(days=60)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
         },
         'overdue_61_90': {
             'invoices': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)),
-            'total': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+            'total': (Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0) +
+                     (GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=60), due_date__gte=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
         },
         'overdue_90_plus': {
             'invoices': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)),
-            'total': Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
+            'total': (Invoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0) +
+                     (GroupInvoice.objects.filter(status__in=['sent', 'overdue'], due_date__lt=today - timedelta(days=90)).aggregate(Sum('total_amount'))['total_amount__sum'] or 0),
         },
     }
 
@@ -1731,14 +1911,25 @@ def billing_reports(request):
         .order_by('-outstanding')[:10]
     )
 
-    # Overall stats
+    # Overall stats - include both regular and group invoices/payments
+    regular_invoiced = Invoice.objects.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+    group_invoiced = GroupInvoice.objects.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+    regular_collected = Payment.objects.filter(status='completed').aggregate(Sum('amount'))['amount__sum'] or 0
+    group_collected = GroupPayment.objects.filter(status='completed').aggregate(Sum('amount'))['amount__sum'] or 0
+    regular_outstanding = Invoice.objects.filter(status__in=['sent', 'overdue']).aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+    group_outstanding = GroupInvoice.objects.filter(status__in=['sent', 'overdue']).aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+    
     overall_stats = {
-        'total_invoiced': Invoice.objects.aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'total_collected': Payment.objects.filter(status='completed').aggregate(Sum('amount'))['amount__sum'] or 0,
-        'total_outstanding': Invoice.objects.filter(status__in=['sent', 'overdue']).aggregate(Sum('total_amount'))['total_amount__sum'] or 0,
-        'total_invoices': Invoice.objects.count(),
-        'paid_invoices': Invoice.objects.filter(status='paid').count(),
-        'overdue_invoices': Invoice.objects.filter(status='overdue').count(),
+        'total_invoiced': regular_invoiced + group_invoiced,
+        'total_collected': regular_collected + group_collected,
+        'total_outstanding': regular_outstanding + group_outstanding,
+        'total_invoices': Invoice.objects.count() + GroupInvoice.objects.count(),
+        'paid_invoices': Invoice.objects.filter(status='paid').count() + GroupInvoice.objects.filter(status='paid').count(),
+        'overdue_invoices': Invoice.objects.filter(status='overdue').count() + GroupInvoice.objects.filter(status='overdue').count(),
+        'regular_invoiced': regular_invoiced,
+        'group_invoiced': group_invoiced,
+        'regular_collected': regular_collected,
+        'group_collected': group_collected,
     }
 
     monthly_labels = json.dumps([m['month'] for m in monthly_totals])
@@ -1845,7 +2036,7 @@ def billing_reports(request):
     ])
     svc_report_data = json.dumps([float(s['total'] or 0) for s in revenue_by_service_alltime[:10]])
 
-    # Aging chart data
+    # Aging chart data (combined regular + group)
     aging_chart_labels = json.dumps(['Current', '1–30 Days', '31–60 Days', '61–90 Days', '90+ Days'])
     aging_chart_data = json.dumps([
         float(aging_summary['current']['total']),
@@ -2357,6 +2548,8 @@ def export_billing_excel(request):
     nav_items = [
         ('Invoices',     'Invoices',     'All invoice records — status, amounts, dates, notes',
          '=IFERROR(COUNTA(Invoices!A:A)-1,0)&" invoice rows  |  Total: UGX "&TEXT(SUM(Invoices!I:I),"#,##0")'),
+        ('Group_Invoices', 'Group Invoices', 'Group invoice records — consolidated billing for patient groups',
+         '=IFERROR(COUNTA(Group_Invoices!A:A)-1,0)&" group invoice rows  |  Total: UGX "&TEXT(SUM(Group_Invoices!H:H),"#,##0")'),
         ('Payments',     'Payments',     'All payment transactions — method, status, reference',
          '=IFERROR(COUNTA(Payments!A:A)-1,0)&" payment rows  |  Collected: UGX "&TEXT(SUM(Payments!E:E),"#,##0")'),
         ('Patients',     'Patients',     'Per-patient billing summary (top 200 by invoiced amount)',
@@ -2367,7 +2560,7 @@ def export_billing_excel(request):
          '=IFERROR(COUNTA(Appointments!A:A)-1,0)&" appt records  |  Revenue: UGX "&TEXT(SUM(Appointments!F:F),"#,##0")'),
         ('Services',     'Services',     'All-time revenue per service with avg / max / min pricing',
          '=IFERROR(COUNTA(Services!A:A)-1,0)&" service types  |  Total: UGX "&TEXT(SUM(Services!C:C),"#,##0")'),
-        ('Aging',        'Aging',        'Accounts receivable aging buckets (snapshot at export time)',
+        ('Aging',        'Aging',        'Accounts receivable aging buckets (combined regular + group)',
          '"5 aging buckets  |  Outstanding: UGX "&TEXT(SUM(Aging!C:C),"#,##0")'),
     ]
     nav_fill_alt = [ALT_F if i % 2 == 0 else WHT_F for i in range(len(nav_items))]
@@ -2610,21 +2803,95 @@ def export_billing_excel(request):
     ws_age = wb.create_sheet('Aging')
     age_cols = ['Bucket', 'Invoice Count', 'Total Outstanding (UGX)']
     make_header(ws_age, age_cols)
-    buckets = [
+    
+    # Regular invoice aging
+    regular_buckets = [
         ('Current (not yet due)',  Invoice.objects.filter(status__in=['sent','overdue'], due_date__gte=today)),
         ('1–30 Days Overdue',      Invoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today, due_date__gte=today-timedelta(days=30))),
         ('31–60 Days Overdue',     Invoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=30), due_date__gte=today-timedelta(days=60))),
         ('61–90 Days Overdue',     Invoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=60), due_date__gte=today-timedelta(days=90))),
         ('90+ Days Overdue',       Invoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=90))),
     ]
-    for r, (label, qs) in enumerate(buckets, 2):
-        total = float(qs.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
-        row_data = [label, qs.count(), total]
+    
+    # Group invoice aging
+    group_buckets = [
+        ('Current (Group)',  GroupInvoice.objects.filter(status__in=['sent','overdue'], due_date__gte=today)),
+        ('1–30 Days Overdue (Group)',      GroupInvoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today, due_date__gte=today-timedelta(days=30))),
+        ('31–60 Days Overdue (Group)',     GroupInvoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=30), due_date__gte=today-timedelta(days=60))),
+        ('61–90 Days Overdue (Group)',     GroupInvoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=60), due_date__gte=today-timedelta(days=90))),
+        ('90+ Days Overdue (Group)',       GroupInvoice.objects.filter(status__in=['sent','overdue'], due_date__lt=today-timedelta(days=90))),
+    ]
+    
+    row_num = 2
+    for (label, regular_qs), (group_label, group_qs) in zip(regular_buckets, group_buckets):
+        regular_total = float(regular_qs.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        group_total = float(group_qs.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        total_count = regular_qs.count() + group_qs.count()
+        total_amount = regular_total + group_total
+        row_data = [label, total_count, total_amount]
         for c, val in enumerate(row_data, 1):
-            ws_age.cell(row=r, column=c, value=val).border = BORDER
-        currency_cols(ws_age, [3], r, r)
-        style_row(ws_age, r, 3, alternate=(r % 2 == 0))
+            ws_age.cell(row=row_num, column=c, value=val).border = BORDER
+        currency_cols(ws_age, [3], row_num, row_num)
+        style_row(ws_age, row_num, 3, alternate=(row_num % 2 == 0))
+        ws_age.row_dimensions[row_num].height = 20
+        row_num += 1
+    
+    # Add combined totals row
+    row_num += 1
+    total_outstanding = 0
+    total_count = 0
+    for _, regular_qs in regular_buckets:
+        total_outstanding += float(regular_qs.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        total_count += regular_qs.count()
+    for _, group_qs in group_buckets:
+        total_outstanding += float(group_qs.aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        total_count += group_qs.count()
+    
+    for c, val in enumerate(['TOTAL OUTSTANDING', total_count, total_outstanding], 1):
+        cell = ws_age.cell(row=row_num, column=c, value=val)
+        cell.font = Font(bold=True, size=12)
+        cell.fill = PatternFill('solid', fgColor='D4E6F1')
+        cell.border = BORDER
+    currency_cols(ws_age, [3], row_num, row_num)
+    ws_age.row_dimensions[row_num].height = 24
+    
     auto_width(ws_age)
+
+    # ── SHEET 9: Group Invoices ────────────────────────────────────────────
+    ws_grp = wb.create_sheet('Group_Invoices')
+    grp_cols = ['Invoice #', 'Group Name', 'Type', 'Period', 'Status',
+                'Subtotal (UGX)', 'Tax (UGX)', 'Total (UGX)', 'Balance Due (UGX)', 
+                'Patients', 'Services', 'Due Date']
+    make_header(ws_grp, grp_cols)
+    group_inv_qs = GroupInvoice.objects.select_related('patient_group').all()
+    if date_from:
+        group_inv_qs = group_inv_qs.filter(issue_date__gte=date_from)
+    if date_to:
+        group_inv_qs = group_inv_qs.filter(issue_date__lte=date_to)
+    for r, inv in enumerate(group_inv_qs.order_by('-issue_date'), 2):
+        try: balance = float(inv.get_balance_due())
+        except Exception: balance = float(inv.total_amount)
+        period_str = f"{inv.period_start.strftime('%d/%m/%Y')} - {inv.period_end.strftime('%d/%m/%Y')}" if inv.period_start and inv.period_end else '—'
+        row_data = [
+            inv.invoice_number,
+            inv.patient_group.name if inv.patient_group else '—',
+            inv.get_invoice_type_display(),
+            period_str,
+            inv.get_status_display(),
+            float(inv.subtotal),
+            float(inv.tax_amount),
+            float(inv.total_amount),
+            balance,
+            inv.get_patient_count(),
+            inv.get_service_count(),
+            inv.due_date,
+        ]
+        for c, val in enumerate(row_data, 1):
+            ws_grp.cell(row=r, column=c, value=val).border = BORDER
+        currency_cols(ws_grp, [6, 7, 8, 9], r, r)
+        style_row(ws_grp, r, len(grp_cols), alternate=(r % 2 == 0))
+    auto_width(ws_grp)
+    ws_grp.auto_filter.ref = f'A1:{get_column_letter(len(grp_cols))}1'
 
     # ── Build and return response ──────────────────────────────────────────
     filename = f"billing_report_{today.strftime('%Y%m%d')}.xlsx"

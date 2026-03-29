@@ -109,19 +109,22 @@
     <!-- Groups Table -->
     <div class="row">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Patient Groups</h6>
+                </div>
                 <div class="card-body p-0">
                     {% if groups %}
                     <div class="table-responsive">
-                        <table class="table table-hover groups-table mb-0">
-                            <thead>
+                        <table class="table table-hover table-sm mb-0" id="groupsTable" style="border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                            <thead style="background: var(--alafia-gradient); color: white;">
                                 <tr>
-                                    <th style="width: 25%;">Group Name</th>
-                                    <th style="width: 20%;">Category</th>
-                                    <th style="width: 30%;">Description</th>
-                                    <th style="width: 12%;">Patients</th>
-                                    <th style="width: 10%;">Status</th>
-                                    <th style="width: 13%;">Created</th>
+                                    <th onclick="sortGroupTable(0)" style="cursor: pointer; user-select: none; width: 25%;">Group Name <i class="bi bi-arrow-down-up text-light"></i></th>
+                                    <th onclick="sortGroupTable(1)" style="cursor: pointer; user-select: none; width: 20%;">Category <i class="bi bi-arrow-down-up text-light"></i></th>
+                                    <th onclick="sortGroupTable(2)" style="cursor: pointer; user-select: none; width: 30%;">Description <i class="bi bi-arrow-down-up text-light"></i></th>
+                                    <th onclick="sortGroupTable(3)" style="cursor: pointer; user-select: none; width: 12%;">Patients <i class="bi bi-arrow-down-up text-light"></i></th>
+                                    <th onclick="sortGroupTable(4)" style="cursor: pointer; user-select: none; width: 10%;">Status <i class="bi bi-arrow-down-up text-light"></i></th>
+                                    <th onclick="sortGroupTable(5)" style="cursor: pointer; user-select: none; width: 13%;">Created <i class="bi bi-arrow-down-up text-light"></i></th>
                                     <th style="width: 15%;">Actions</th>
                                 </tr>
                             </thead>
@@ -159,22 +162,22 @@
                                     <td>
                                         <small class="text-muted">{{ group.created_at|date:"M d, Y" }}</small>
                                     </td>
-                                    <td>
+                                    <td class="text-center" style="width: 120px; padding: 0.25rem;">
                                         <div class="btn-group" role="group">
-                                            <a href="{% url 'patients:patient_group_detail' group.pk %}" class="btn btn-sm btn-outline-info action-btn" title="View Details">
+                                            <a href="{% url 'patients:patient_group_detail' group.pk %}" class="btn btn-sm btn-link text-muted p-1" title="View Details">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            <button type="button" class="btn btn-sm btn-outline-primary action-btn" 
+                                            <button type="button" class="btn btn-sm btn-link text-muted p-1" 
                                                     onclick="viewGroupPatients({{ group.id }}, '{{ group.name }}')"
                                                     title="View Patients">
                                                 <i class="bi bi-people"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary action-btn" 
+                                            <button type="button" class="btn btn-sm btn-link text-primary p-1" 
                                                     onclick="editGroup({{ group.id }})"
                                                     title="Edit Group">
                                                 <i class="bi bi-pencil"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger action-btn" 
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-1" 
                                                     onclick="deleteGroup({{ group.id }}, '{{ group.name }}')"
                                                     title="Delete Group">
                                                 <i class="bi bi-trash"></i>

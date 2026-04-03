@@ -1,5 +1,5 @@
 # Core Django
-Django==4.2.7
+Django==4.2.20                # latest 4.2.x LTS
 asgiref==3.9.1
 sqlparse==0.3.1
 tzdata==2025.2
@@ -20,7 +20,7 @@ Pillow==11.3.0
 
 # PDF Generation & Reporting
 reportlab==4.0.7
-weasyprint==66.0
+weasyprint==66.0                # requires system libs: cairo, pango, gdk-pixbuf
 xhtml2pdf==0.2.13
 pypdf==6.0.0
 svglib==1.5.1
@@ -38,56 +38,8 @@ qrcode==7.4.2
 pypng==0.20220715.0
 
 # Caching & Performance
-redis==6.4.0
+redis==6.4.0                  # Python client; you still need a Redis server
 django-redis==6.0.0
 
 # Background Task Processing
-celery==5.5.3
-kombu==5.5.4
-billiard==4.2.1
-vine==5.1.0
-amqp==5.3.1
-
-# Date & Time Utilities
-python-dateutil==2.9.0.post0
-pytz==2025.2
-
-# Configuration & Environment
-python-decouple==3.8
-python-dotenv==1.0.1
-
-# API & REST Framework
-djangorestframework==3.14.0
-drf-yasg==1.21.10
-
-# Authentication & Security
-PyJWT==2.10.1
-cryptography==45.0.6
-
-# Text Processing
-python-bidi==0.6.6
-arabic-reshaper==3.0.0
-beautifulsoup4==4.13.5
-
-# HTTP & Web Utilities
-requests==2.32.4
-urllib3==2.5.0
-certifi==2025.8.3
-
-# Development & Debugging
-django-debug-toolbar==6.0.0
-django-extensions==3.2.3
-
-# Cloud Storage (PDF hosting for QR codes)
-cloudinary==1.41.0
-playwright>=1.58.0
-
-# Static Files & Storage
-whitenoise==6.9.0
-
-# Server (Production)
-gunicorn==23.0.0
-
-# Charts & Visualization
-matplotlib==3.10.5
-numpy==2.2.6
+celery==5.5.3                 # requires a broker (e.g., redis-server) and result backend
